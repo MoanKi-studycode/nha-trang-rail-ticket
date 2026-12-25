@@ -12,11 +12,25 @@
 | [docs/database](docs/database) | PDM đã nộp giảng viên, không thay đổi |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Quy tắc cho AI agent |
 
+## Chuẩn bị máy (làm một lần)
+
+1. Cài Git, [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) trở lên và Docker Desktop.
+2. Bật **Keep my email addresses private** trong [cài đặt email GitHub](https://github.com/settings/emails), vì repo là Public.
+3. Clone repo chung, không fork: `git clone https://github.com/MoanKi-studycode/nha-trang-rail-ticket.git`
+4. Chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`). Không commit `.env`.
+5. Chạy `docker compose up --build -d --wait` rồi mở `http://localhost:8080`.
+
 ## Cách đóng góp
 
-1. Nhận một issue trên Project Board.
-2. Tạo nhánh từ `main` mới nhất: `git switch -c feat/11-giu-cho`
-3. Push nhánh, mở Pull Request có `Closes #11`.
-4. CI xanh và xử lý xong nhận xét thì **Squash and merge**.
+1. Nhận một issue trên [Project Board](https://github.com/users/MoanKi-studycode/projects/1) và kéo sang `In Progress`.
+2. Tạo nhánh từ `main` mới nhất, tên theo số issue:
+   ```bash
+   git switch main
+   git pull
+   git switch -c feat/11-giu-cho
+   ```
+3. Chạy `dotnet build -c Release` và `dotnet test -c Release` trước khi push.
+4. Push nhánh, mở Pull Request có `Closes #11`, kéo issue sang `In Review`.
+5. Tự xem lại toàn bộ diff và xử lý mọi nhận xét. CI xanh thì **Squash and merge**, rồi kéo issue sang `Done`.
 
-Không ai push thẳng vào `main`, kể cả chủ repo.
+Bị vướng thì kéo issue sang `Blocked` và ghi lý do trong issue. Không ai push thẳng vào `main`, kể cả chủ repo.
