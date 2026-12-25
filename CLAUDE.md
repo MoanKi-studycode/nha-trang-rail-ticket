@@ -64,9 +64,10 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** solution đã có 4 tầng và 2 project test, chưa có entity hay nghiệp vụ; `IntegrationTests` chưa có test nào. Lệnh `docker compose` dùng được từ Issue `#5`, lệnh `dotnet ef` từ Issue `#7` trong `ISSUES.md`. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** solution đã có 4 tầng và 2 project test, chưa có entity hay nghiệp vụ; `IntegrationTests` chưa có test nào. `docker compose` đã chạy được nhưng chưa tạo CSDL; lệnh `dotnet ef` dùng được từ Issue `#7` trong `ISSUES.md`. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
 - Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
+- Docker: chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`), rồi chạy `docker compose up --build -d --wait`. Web ở `http://localhost:8080` (kiểm tra sức khỏe tại `/healthz`), SQL Server chỉ mở trên `127.0.0.1:1433`. Mật khẩu `sa` được ghi vào volume ở lần chạy đầu, đổi `.env` sau đó không đổi mật khẩu này.
 - CI (`.github/workflows/dotnet-ci.yml`, check `build-test`) luôn kiểm tra SHA256 của file PDM; chỉ restore/build/test khi repo đã có `.sln`, `.slnx` hoặc `.csproj`.
 - Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
 
