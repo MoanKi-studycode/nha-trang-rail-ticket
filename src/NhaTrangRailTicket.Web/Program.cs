@@ -1,3 +1,4 @@
+using NhaTrangRailTicket.Infrastructure;
 using NhaTrangRailTicket.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -5,8 +6,14 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 builder.Services.AddHealthChecks();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Demo"))
+{
+    await app.Services.MigrateDatabaseAsync();
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -22,4 +29,4 @@ app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-app.Run();
+await app.RunAsync();
