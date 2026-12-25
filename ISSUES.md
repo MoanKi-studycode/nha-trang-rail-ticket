@@ -28,7 +28,7 @@ Tài liệu backlog chuẩn để tạo trực tiếp **GitHub Issues** (hoặc 
 ### `#3` — Thiết lập GitHub Project Board & hướng dẫn làm việc theo nhánh cho 4 thành viên
 - **Labels:** `phase-0-github`, `docs`, `agent:agy`
 - **Phụ thuộc:** `#1`, `#2`
-- **Phạm vi:** Tạo Project Board (`Backlog`, `In Progress`, `In Review`, `Done`), tạo nhãn chuẩn, mời các thành viên làm collaborator quyền Write và hướng dẫn quy trình nhánh → Pull Request.
+- **Phạm vi:** Tạo Project Board (`Backlog`, `In Progress`, `In Review`, `Blocked`, `Done`), tạo nhãn chuẩn, mời các thành viên làm collaborator quyền Write và hướng dẫn quy trình nhánh → Pull Request.
 - **Tiêu chí hoàn thành:** Đủ 4 thành viên push được nhánh thử, mở được PR và nhận Issue đầu tiên trên Board.
 
 ---
