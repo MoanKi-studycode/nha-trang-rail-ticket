@@ -64,9 +64,9 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** `src/` và `tests/` mới là khung thư mục (`.gitkeep`), chưa có solution. Các lệnh `dotnet` dùng được từ Issue `#4`, lệnh `docker compose` từ Issue `#5` trong `ISSUES.md`. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** solution đã có 4 tầng và 2 project test, chưa có entity hay nghiệp vụ; `IntegrationTests` chưa có test nào. Lệnh `docker compose` dùng được từ Issue `#5`, lệnh `dotnet ef` từ Issue `#7` trong `ISSUES.md`. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
-- Tạo solution bằng `dotnet new sln --format sln`: SDK 10 trở lên mặc định sinh `.slnx`, còn dự án dùng `NhaTrangRailTicket.sln`. Tạo project với `-f net8.0`.
+- Template của SDK 10 trở lên không còn `net8.0`: khi thêm project, viết `.csproj` theo mẫu project có sẵn, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - CI (`.github/workflows/dotnet-ci.yml`, check `build-test`) luôn kiểm tra SHA256 của file PDM; chỉ restore/build/test khi repo đã có `.sln`, `.slnx` hoặc `.csproj`.
 - Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
 
