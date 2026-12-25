@@ -1,0 +1,49 @@
+name: dotnet-ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: build-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Verify locked PDM
+        working-directory: docs/database
+        run: sha256sum --check pdm_nhatrangrailticket.sql.sha256
+
+      - name: Detect solution
+        run: |
+          if [ -n "$(find . -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' | head -n 1)" ]; then
+            echo "HAS_SOLUTION=true" >> "$GITHUB_ENV"
+          fi
+
+      - uses: actions/setup-dotnet@v5
+        if: env.HAS_SOLUTION == 'true'
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        if: env.HAS_SOLUTION == 'true'
+        run: dotnet restore
+
+      - name: Build
+        if: env.HAS_SOLUTION == 'true'
+        run: dotnet build --no-restore -c Release
+
+      - name: Test
+        if: env.HAS_SOLUTION == 'true'
+        run: dotnet test --no-build -c Release --verbosity normal

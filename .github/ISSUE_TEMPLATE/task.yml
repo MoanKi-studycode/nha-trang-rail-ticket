@@ -1,0 +1,21 @@
+name: Công việc
+description: Tính năng hoặc việc kỹ thuật mới
+labels: [feat]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Phạm vi
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Tiêu chí hoàn thành
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Phụ thuộc
+      placeholder: "#11, #12"

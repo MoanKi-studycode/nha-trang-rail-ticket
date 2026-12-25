@@ -1,0 +1,96 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+**Dự án:** Hệ thống Quản lý bán vé xe lửa Ga Nha Trang (Nhóm 8).
+
+Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu sản phẩm và kiến trúc chi tiết nằm tại `PRD.md` và `ARCHITECTURE.md` — **phải đọc hai file đó trước khi bắt đầu mỗi Phase/Feature**.
+
+## 1. Quyết định kỹ thuật đã chốt
+
+- **Nền tảng & ngôn ngữ:** C# / **.NET 8 LTS** (Clean Architecture 4 tầng trong `NhaTrangRailTicket.sln`).
+- **Giao diện:** **Web nội bộ** bằng **ASP.NET Core Blazor Web App (Interactive Server)**, hỗ trợ **đặt vé theo từng toa tàu** (hiển thị sơ đồ ghế/giường theo `ViTriTang` T1/T2/T3 và cập nhật trạng thái real-time giữa các quầy).
+- **CSDL & môi trường chạy:** **SQL Server** triển khai bằng **Docker Compose** (`docker-compose.yml` gồm `sqlserver` + `web`).
+- **Tích hợp ngoài:** **Giả lập (mock)** qua `IPaymentGateway` (`MockPaymentGateway` cho VietQR) và `IInvoiceService` (`MockInvoiceService` cho mã tra cứu HĐĐT).
+- **GitHub Repository:** **Public repo** — 4 thành viên là **collaborator** trên một repo chung, làm việc trên nhánh riêng và mở **Pull Request** vào `main`. Không dùng fork.
+
+## 2. Quy tắc tối thượng: CẤM comment trong code
+
+- **Tuyệt đối KHÔNG viết comment** (`//`, `/* */`, `///`, `<!-- -->` giải thích) trong mọi file mã nguồn (`.cs`, `.razor`, `.js`, `.css`, `.sql`) do agent tạo mới hoặc chỉnh sửa.
+- Tự làm rõ ý nghĩa bằng **tên class, method, biến, DTO, enum rõ ràng** và tách hàm nhỏ gọn.
+- Ngoại lệ duy nhất: directive bắt buộc của trình biên dịch/linter (ví dụ `#nullable enable`, `@page`, `@inject`, `@using`) hoặc chú thích pháp lý trong `LICENSE`.
+- Nếu sửa file cũ có comment thừa do agent trước để lại trong phạm vi task, xóa luôn comment đó để giữ code sạch.
+
+## 3. Ràng buộc chống ảo giác (Anti-Hallucination Guardrails)
+
+1. **Đọc trước khi sửa:** Trước khi tạo hoặc sửa bất kỳ tính năng nào, bắt buộc đọc trực tiếp `PRD.md`, `ARCHITECTURE.md`, schema/migration và file code liên quan. Không đoán tên file, bảng, cột, method, route hoặc NuGet package chưa kiểm chứng.
+2. **Không tự bịa nghiệp vụ:** Nếu yêu cầu còn thiếu hoặc mâu thuẫn với `PRD.md`/`ARCHITECTURE.md`, **DỪNG và hỏi người dùng** trước khi code. Không tự bịa field CSDL, API ngoài hay logic tính tiền ngầm.
+3. **1 bước nhỏ = 1 kiểm chứng thật:** Sau mỗi thay đổi, chạy lệnh kiểm chứng thật (`dotnet build`, `dotnet test`, `docker compose config`) và chỉ báo cáo kết quả đã thấy trong output của turn hiện tại. Cấm nói "đã pass" khi chưa chạy.
+4. **Không tự mở rộng phạm vi (No Scope Creep):** Chỉ chạm vào file phục vụ Issue hiện tại. Không tự thêm framework, thư viện hoặc refactor toàn repo khi không được yêu cầu.
+5. **Trung thực khi lỗi:** Nếu lệnh build/test/docker lỗi, trích nguyên nhân gốc từ output thật và sửa tận gốc; không che lỗi bằng `catch` rỗng hay tắt test/warning.
+
+## 4. Tóm tắt CSDL lõi & quy tắc nghiệp vụ
+
+- **PDM ĐÃ KHÓA:** `docs/database/pdm_nhatrangrailticket.sql` đã nộp giảng viên và là nguồn sự thật duy nhất về CSDL. Cấm thêm, sửa, xóa bảng, cột, kiểu dữ liệu, ràng buộc, index hay trigger. Thiếu gì thì xử lý ở tầng Application hoặc hỏi người dùng.
+- Trạng thái chỉ dùng đúng giá trị trong các `CHECK` của PDM. `VETAU` không có trạng thái "Hết hạn": vé giữ tạm quá hạn chuyển sang `Đã hủy`.
+
+- **10 bảng PDM gốc:** `CHUYENTAU`, `TOAXE`, `CHONGOI`, `CHINHSACH_UUDAI`, `HANHKHACH`, `NHANVIEN`, `CATRUC`, `GIAODICH_TT`, `VETAU`, `BIENBAN_DOITRA`.
+- **Phần kỹ thuật đã có sẵn trong PDM:**
+  - `NHANVIEN`: `TenDangNhap`, `MatKhauHash`, `SoLanSaiMatKhau`, `BiKhoaDen`.
+  - `CHONGOI`: `GiuTamHetHan`, `RowVersion`.
+  - `BIENBAN_DOITRA`: `MaVeMoi` (FK nullable → `VETAU.MaVe`).
+  - Bảng `NHATKY_HETHONG` (`AuditLog`).
+  - Filtered Unique Index `UX_VETAU_ActiveSeat` trên `VETAU(MaChuyenTau, MaCho) WHERE TrangThaiVe IN (N'Giữ tạm', N'Đã in')`.
+- **Quy tắc bắt buộc:** `BR-ASIS-01` (định danh hành khách), `BR-ASIS-02` (chống bán trùng ghế), `BR-ASIS-03` (snapshot giá bất biến), `BR-ASIS-04` (tối đa 1 biên bản đổi/trả cho mỗi vé), `BR-ASIS-05` (khóa giao dịch khi chốt ca).
+- **Quy tắc bổ sung đã chốt:** `BR-APP-01` đến `BR-APP-05` trong `PRD.md` (POS, hoàn tiền, đổi vé, từ chối biên bản, điều kiện chốt ca).
+
+### Luồng nghiệp vụ xuyên tầng (cần nắm trước khi sửa giữ chỗ, thanh toán, đổi trả hoặc ca)
+
+- **Phụ thuộc:** `Domain` ← `Application` ← `Infrastructure`; `Web` là Composition Root. Interface tích hợp đặt ở `Application/Abstractions`, cài đặt ở `Infrastructure`. File `.razor` không truy vấn EF Core trực tiếp.
+- **Giữ chỗ và lập vé là hai bước:** `SeatReservationService` chỉ cập nhật `CHONGOI` và trả `RowVersion` mới làm bằng chứng sở hữu chỗ. `TicketIssuingService` chỉ tạo `VETAU` khi đã có hành khách, ưu đãi và giá, với `RowVersion` khớp và chưa quá `GiuTamHetHan`. Lập vé không gia hạn giữ chỗ.
+- **Chống bán trùng:** transaction + `RowVersion` là lớp chính, `UX_VETAU_ActiveSeat` (bắt lỗi SQL `2601`/`2627`) là lớp chặn cuối. `SeatHoldExpiryService` quét mỗi 30 giây để nhả ghế quá hạn, nhưng khi giữ chỗ vẫn phải tự kiểm tra `GiuTamHetHan`.
+- **Real-time:** `SeatStateNotifier` là singleton in-memory phát sự kiện cho các circuit Blazor, nên chỉ đúng khi chạy một container `web`.
+- **`CATRUC` là điểm khóa chung:** thanh toán, duyệt biên bản và chốt ca phải khóa cùng dòng `CATRUC` trong transaction.
+- **Tiền hoàn không phải giao dịch:** lưu ở `BIENBAN_DOITRA.SoTienHoanTra`, không tạo `GIAODICH_TT` âm. Tiền `POS` tính bằng `SUM`, không có cột trong `CATRUC`.
+- **Thời gian:** `datetime2` lưu UTC; ngày/giờ khởi hành theo giờ Việt Nam.
+
+## 5. Bảo mật cho Public Repo & Git Workflow (Phase 0)
+
+- **Tuyệt đối không commit** `.env`, mật khẩu SQL Server thật, connection string thật, token, khóa ký hay dữ liệu cá nhân thật (`CCCD`, số điện thoại thật). Chỉ commit `.env.example` và seed dữ liệu giả.
+- **Nhánh `main` được bảo vệ:** cấm push thẳng; mọi thay đổi đi qua Pull Request từ nhánh trong repo chung về `main`, bắt buộc CI xanh và xử lý xong mọi thảo luận trên PR. Không bắt buộc người approve; GitHub Copilot review tự động để hỗ trợ.
+- **Conventional Commits:** `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `db:`.
+- **Chỉ có một migration schema** (`InitialCreate`) khớp 100% với PDM. Sau khi merge vào `main`, không sửa và không tạo thêm migration schema.
+- **Trọng tâm khi review PR:** lệch PDM, transaction giữ chỗ/thanh toán, công thức tiền, sửa giao dịch của ca đã chốt, thiếu kiểm tra vai trò ở server, lộ secrets.
+
+## 6. Lệnh chuẩn
+
+**Hiện trạng:** `src/` và `tests/` mới là khung thư mục (`.gitkeep`), chưa có solution. Các lệnh `dotnet` dùng được từ Issue `#4`, lệnh `docker compose` từ Issue `#5` trong `ISSUES.md`. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+
+- Tạo solution bằng `dotnet new sln --format sln`: SDK 10 trở lên mặc định sinh `.slnx`, còn dự án dùng `NhaTrangRailTicket.sln`. Tạo project với `-f net8.0`.
+- CI (`.github/workflows/dotnet-ci.yml`, check `build-test`) luôn kiểm tra SHA256 của file PDM; chỉ restore/build/test khi repo đã có `.sln`, `.slnx` hoặc `.csproj`.
+- Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
+
+```bash
+(cd docs/database && sha256sum --check pdm_nhatrangrailticket.sql.sha256)
+
+dotnet restore
+dotnet build --no-restore -c Release
+dotnet test --no-build -c Release --verbosity normal
+dotnet test tests/NhaTrangRailTicket.UnitTests -c Release --filter "FullyQualifiedName~<TenClassHoacTenTest>"
+docker compose config
+docker compose up --build -d
+
+dotnet ef migrations add <TenMigration> \
+  --project src/NhaTrangRailTicket.Infrastructure \
+  --startup-project src/NhaTrangRailTicket.Web
+
+dotnet ef database update \
+  --project src/NhaTrangRailTicket.Infrastructure \
+  --startup-project src/NhaTrangRailTicket.Web
+```
+
+## 7. Phối hợp với `AGENTS.md` (`agy`)
+
+- **Claude (agent chính):** Thiết lập Phase 0 (CI, templates, docs), kiến trúc Clean Architecture, EF Core migrations, đặt vé theo toa & kiểm soát đồng thời, tính tiền/đổi trả/chốt ca, bảo mật và hỗ trợ review PR.
+- **`agy` (thành viên khác):** Màn hình UI phụ, seed dữ liệu mẫu giả, viết unit test/validator, sửa bug nhỏ, cập nhật tài liệu trên **nhánh riêng**.
+- Trước khi hoàn thành mỗi PR, đảm bảo 100% file mới/sửa **không có comment trong code** và tuân thủ `PRD.md` + `ARCHITECTURE.md`.
