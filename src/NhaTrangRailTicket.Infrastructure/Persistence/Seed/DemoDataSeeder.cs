@@ -1,0 +1,151 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using NhaTrangRailTicket.Domain.Entities;
+using NhaTrangRailTicket.Domain.Enums;
+
+namespace NhaTrangRailTicket.Infrastructure.Persistence.Seed;
+
+public static class DemoDataSeeder
+{
+    private const string DemoPassword = "Demo@123456";
+    private const int VietnamUtcOffsetHours = 7;
+    private const int DaysUntilFirstDeparture = 7;
+
+    private sealed record TripSeed(string TrainCode, string From, string To, TimeOnly DepartureTime);
+
+    private sealed record CarriageSeed(int Number, string Type, int SeatCount, int TierCount, decimal BasePrice);
+
+    private static readonly TripSeed[] Trips =
+    [
+        new("SE2", "Nha Trang", "Hà Nội", new TimeOnly(5, 30)),
+        new("SE4", "Nha Trang", "Hà Nội", new TimeOnly(3, 15)),
+        new("SNT2", "Sài Gòn", "Nha Trang", new TimeOnly(20, 30)),
+        new("SNT4", "Sài Gòn", "Nha Trang", new TimeOnly(21, 45))
+    ];
+
+    private static readonly CarriageSeed[] Carriages =
+    [
+        new(1, "Ngồi mềm", 48, 1, 250_000m),
+        new(2, "Khoang 4", 28, 2, 450_000m),
+        new(3, "Khoang 6", 42, 3, 380_000m)
+    ];
+
+    public static async Task SeedAsync(AppDbContext context)
+    {
+        await AddMissingTripsAsync(context);
+        await AddMissingDiscountPoliciesAsync(context);
+        await AddMissingEmployeesAsync(context);
+        await context.SaveChangesAsync();
+    }
+
+    private static async Task AddMissingTripsAsync(AppDbContext context)
+    {
+        var departureDate = DateOnly
+            .FromDateTime(DateTime.UtcNow.AddHours(VietnamUtcOffsetHours))
+            .AddDays(DaysUntilFirstDeparture);
+        var existingIds = await context.ChuyenTau.Select(trip => trip.MaChuyenTau).ToListAsync();
+
+        context.ChuyenTau.AddRange(Trips
+            .Where(seed => !existingIds.Contains(seed.TrainCode))
+            .Select(seed => CreateTrip(seed, departureDate)));
+    }
+
+    private static ChuyenTau CreateTrip(TripSeed seed, DateOnly departureDate)
+    {
+        var trip = new ChuyenTau
+        {
+            MaChuyenTau = seed.TrainCode,
+            MacTau = seed.TrainCode,
+            GaDi = seed.From,
+            GaDen = seed.To,
+            NgayKhoiHanh = departureDate,
+            GioXuatPhat = seed.DepartureTime,
+            TrangThaiChuyen = "Chưa khởi hành"
+        };
+
+        foreach (var carriageSeed in Carriages)
+        {
+            trip.DanhSachToaXe.Add(CreateCarriage(trip.MaChuyenTau, carriageSeed));
+        }
+
+        return trip;
+    }
+
+    private static ToaXe CreateCarriage(string tripId, CarriageSeed seed)
+    {
+        var carriage = new ToaXe
+        {
+            MaToa = $"{tripId}-{seed.Number:D2}",
+            MaChuyenTau = tripId,
+            SoToa = seed.Number,
+            LoaiToa = seed.Type,
+            SoLuongCho = seed.SeatCount
+        };
+
+        foreach (var seatNumber in Enumerable.Range(1, seed.SeatCount))
+        {
+            carriage.DanhSachChoNgoi.Add(new ChoNgoi
+            {
+                MaCho = $"{carriage.MaToa}-{seatNumber:D2}",
+                MaToa = carriage.MaToa,
+                SoCho = seatNumber,
+                ViTriTang = $"T{(seatNumber - 1) % seed.TierCount + 1}",
+                DonGiaGoc = seed.BasePrice,
+                TrangThaiCho = TrangThaiCho.Trong
+            });
+        }
+
+        return carriage;
+    }
+
+    private static async Task AddMissingDiscountPoliciesAsync(AppDbContext context)
+    {
+        var existingIds = await context.ChinhSachUuDai.Select(policy => policy.MaChinhSach).ToListAsync();
+        ChinhSachUuDai[] policies =
+        [
+            CreatePolicy("CS-TOANVE", "Toàn vé", 0m),
+            CreatePolicy("CS-SINHVIEN", "Sinh viên", 10m),
+            CreatePolicy("CS-CAOTUOI", "Người cao tuổi", 15m),
+            CreatePolicy("CS-TREEM", "Trẻ em", 25m)
+        ];
+
+        context.ChinhSachUuDai.AddRange(policies.Where(policy => !existingIds.Contains(policy.MaChinhSach)));
+    }
+
+    private static ChinhSachUuDai CreatePolicy(string id, string target, decimal discountRate) => new()
+    {
+        MaChinhSach = id,
+        TenDoiTuong = target,
+        TyLeGiamGia = discountRate,
+        TrangThaiApDung = "Đang áp dụng"
+    };
+
+    private static async Task AddMissingEmployeesAsync(AppDbContext context)
+    {
+        var existingIds = await context.NhanVien.Select(employee => employee.MaNhanVien).ToListAsync();
+        NhanVien[] employees =
+        [
+            CreateEmployee("NV-BANVE", "Nhân viên bán vé demo", VaiTro.NhanVienBanVe, "banve"),
+            CreateEmployee("NV-KETOAN", "Kế toán demo", VaiTro.KeToan, "ketoan"),
+            CreateEmployee("NV-TRUCBAN", "Trực ban demo", VaiTro.TrucBan, "trucban")
+        ];
+
+        context.NhanVien.AddRange(employees.Where(employee => !existingIds.Contains(employee.MaNhanVien)));
+    }
+
+    private static NhanVien CreateEmployee(string id, string fullName, VaiTro role, string userName)
+    {
+        var employee = new NhanVien
+        {
+            MaNhanVien = id,
+            HoTenNV = fullName,
+            VaiTro = role,
+            TrangThaiLamViec = "Đang làm việc",
+            TenDangNhap = userName,
+            MatKhauHash = string.Empty
+        };
+        employee.MatKhauHash = new PasswordHasher<NhanVien>().HashPassword(employee, DemoPassword);
+
+        return employee;
+    }
+}

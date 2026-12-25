@@ -13,6 +13,7 @@ var app = builder.Build();
 if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Demo"))
 {
     await app.Services.MigrateDatabaseAsync();
+    await app.Services.SeedDemoDataAsync();
 }
 
 if (!app.Environment.IsDevelopment())

@@ -64,7 +64,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** xong Issue `#1` đến `#7`: Domain, `AppDbContext` và migration `InitialCreate`. Chưa có seed, service hay màn hình nghiệp vụ. `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** xong Issue `#1` đến `#8`: Domain, `AppDbContext`, migration `InitialCreate` và seed dữ liệu demo. Chưa có service hay màn hình nghiệp vụ. `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
 - Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - Docker: chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`), rồi chạy `docker compose up --build -d --wait`. Web ở `http://localhost:8080` (kiểm tra sức khỏe tại `/healthz`), SQL Server chỉ mở trên `127.0.0.1:1433`. Mật khẩu `sa` được ghi vào volume ở lần chạy đầu, đổi `.env` sau đó không đổi mật khẩu này.
