@@ -4,7 +4,7 @@ Tài liệu đồng bộ với `CLAUDE.md`, `PRD.md` và `ARCHITECTURE.md` dành
 
 ## 1. Phạm vi công việc của `agy`
 
-- **Công nghệ dự án:** C# / .NET 8 LTS (**Blazor Web App Interactive Server**) + **SQL Server** qua **Docker Compose** + tích hợp **mock** VietQR/HĐĐT.
+- **Công nghệ dự án:** C# / .NET 10 LTS (**Blazor Web App Interactive Server**) + **SQL Server** qua **Docker Compose** + tích hợp **mock** VietQR/HĐĐT.
 - **Nên giao cho `agy`:**
   - Màn hình/component Blazor phụ theo đúng layout và DTO đã định nghĩa sẵn.
   - Seed dữ liệu mẫu giả (chuyến tàu SE/SNT, toa xe, chỗ ngồi T1/T2/T3, chính sách ưu đãi).

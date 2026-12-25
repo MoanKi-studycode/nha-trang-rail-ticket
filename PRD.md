@@ -3,7 +3,7 @@
 ## 1. Mục tiêu & phạm vi sản phẩm
 
 - **Sản phẩm:** Ứng dụng **Web nội bộ** quản lý bán vé xe lửa tại quầy cho Ga Nha Trang (môn PTTK-HTTT, lớp 66.CNPM — Trường Đại học Nha Trang).
-- **Công nghệ cốt lõi:** C# / .NET 8 LTS (**ASP.NET Core Blazor Web App — Interactive Server**), CSDL **SQL Server**, triển khai bằng **Docker Compose**.
+- **Công nghệ cốt lõi:** C# / .NET 10 LTS (**ASP.NET Core Blazor Web App — Interactive Server**), CSDL **SQL Server**, triển khai bằng **Docker Compose**.
 - **Hình thức phân phối mã nguồn:** **GitHub Public repository** cho phép thành viên nhóm làm việc trên nhánh riêng, mở Pull Request đóng góp và giảng viên chấm điểm dễ dàng.
 
 ### Ngoài phạm vi (Out of Scope cho MVP)

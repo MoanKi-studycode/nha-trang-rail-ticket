@@ -1,6 +1,6 @@
 # ISSUES.md — Danh sách GitHub Issues cho Nhóm 8 (Clean Architecture)
 
-Tài liệu backlog chuẩn để tạo trực tiếp **GitHub Issues** (hoặc dùng `gh issue create`) cho dự án **Hệ thống Quản lý bán vé xe lửa Ga Nha Trang** (Clean Architecture + .NET 8 LTS + Blazor Interactive Server + SQL Server + Docker Compose).
+Tài liệu backlog chuẩn để tạo trực tiếp **GitHub Issues** (hoặc dùng `gh issue create`) cho dự án **Hệ thống Quản lý bán vé xe lửa Ga Nha Trang** (Clean Architecture + .NET 10 LTS + Blazor Interactive Server + SQL Server + Docker Compose).
 
 ## Quy ước nhãn (Labels) & phân công
 
@@ -44,7 +44,7 @@ Tài liệu backlog chuẩn để tạo trực tiếp **GitHub Issues** (hoặc 
 ### `#5` — Cài đặt `Dockerfile` & `docker-compose.yml` (Web + SQL Server)
 - **Labels:** `phase-1-foundation`, `chore`, `agent:claude`
 - **Phụ thuộc:** `#4`
-- **Phạm vi:** Multi-stage `Dockerfile` (.NET 8 SDK/runtime), `docker-compose.yml` gồm `sqlserver` (named volume + healthcheck) và `web` đọc connection string từ `.env`.
+- **Phạm vi:** Multi-stage `Dockerfile` (.NET 10 SDK/runtime), `docker-compose.yml` gồm `sqlserver` (named volume + healthcheck) và `web` đọc connection string từ `.env`.
 - **Tiêu chí hoàn thành:** `docker compose config` hợp lệ; `docker compose up --build` lên cả 2 container healthy.
 
 ### `#6` — Khai báo Entities, Enums & Domain Rules (`BR-ASIS-01..05`)
