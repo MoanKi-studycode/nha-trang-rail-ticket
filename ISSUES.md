@@ -22,7 +22,7 @@ Tài liệu backlog chuẩn để tạo trực tiếp **GitHub Issues** (hoặc 
 ### `#2` — Cấu hình bảo vệ nhánh `main`, CI & Templates
 - **Labels:** `phase-0-github`, `security`, `chore`, `agent:claude`
 - **Phụ thuộc:** `#1`
-- **Phạm vi:** Tạo `.github/workflows/dotnet-ci.yml` (`dotnet restore`, `dotnet build -c Release`, `dotnet test -c Release`), PR template và Issue templates; tạo Ruleset cho `main` (bắt buộc PR, 0 approval, phải resolve thảo luận, chặn force push và xóa nhánh, không có bypass), bật Copilot code review tự động nếu tài khoản hỗ trợ, bật Secret Scanning & Dependabot alerts. Ruleset bắt buộc check `build-test`; khi chưa có solution, CI chỉ kiểm tra file PDM không bị thay đổi.
+- **Phạm vi:** Tạo `.github/workflows/dotnet-ci.yml` (`dotnet restore`, `dotnet build -c Release`, `dotnet test -c Release`), PR template và Issue templates; tạo Ruleset cho `main` (bắt buộc PR, 0 approval, phải resolve thảo luận, chặn force push và xóa nhánh, không có bypass), bật Secret Scanning & Dependabot alerts. Ruleset bắt buộc check `build-test`; khi chưa có solution, CI chỉ kiểm tra file PDM không bị thay đổi.
 - **Tiêu chí hoàn thành:** Push thử trực tiếp vào `main` bị chặn, kể cả với tài khoản chủ repo; mở PR thử thì workflow được kích hoạt.
 
 ### `#3` — Thiết lập GitHub Project Board & hướng dẫn làm việc theo nhánh cho 4 thành viên

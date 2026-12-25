@@ -48,7 +48,7 @@ Tài liệu đồng bộ với `CLAUDE.md`, `PRD.md` và `ARCHITECTURE.md` dành
    - `Closes #<so-issue>`
    - Danh sách file thay đổi + ảnh chụp màn hình (nếu có UI).
    - Xác nhận **không có comment trong code**, không lộ secrets, `dotnet build` và `dotnet test` đã pass.
-5. Đọc nhận xét của GitHub Copilot, sửa hoặc trả lời lý do không sửa rồi mới resolve. CI xanh thì tự **Squash and merge**.
+5. Tự xem lại toàn bộ diff theo "Trọng tâm khi review PR" trong `CLAUDE.md`; sửa hoặc trả lời mọi nhận xét rồi mới resolve. CI xanh thì tự **Squash and merge**.
 
 ## 5. Prompt mẫu an toàn khi giao việc cho `agy`
 

@@ -46,7 +46,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ### Luồng nghiệp vụ xuyên tầng (cần nắm trước khi sửa giữ chỗ, thanh toán, đổi trả hoặc ca)
 
-- **Phụ thuộc:** `Domain` ← `Application` ← `Infrastructure`; `Web` là Composition Root. Interface tích hợp đặt ở `Application/Abstractions`, cài đặt ở `Infrastructure`. File `.razor` không truy vấn EF Core trực tiếp.
+- **Phụ thuộc:** `Domain` ← `Application` ← `Infrastructure`; `Web` là Composition Root. Interface tích hợp đặt ở `Application/Abstractions`, cài đặt ở `Infrastructure`. File `.razor` không truy vấn EF Core trực tiếp. Trang mặc định render tĩnh (để đăng nhập cookie hoạt động); trang cần tương tác tự khai báo `@rendermode InteractiveServer`.
 - **Giữ chỗ và lập vé là hai bước:** `SeatReservationService` chỉ cập nhật `CHONGOI` và trả `RowVersion` mới làm bằng chứng sở hữu chỗ. `TicketIssuingService` chỉ tạo `VETAU` khi đã có hành khách, ưu đãi và giá, với `RowVersion` khớp và chưa quá `GiuTamHetHan`. Lập vé không gia hạn giữ chỗ.
 - **Chống bán trùng:** transaction + `RowVersion` là lớp chính, `UX_VETAU_ActiveSeat` (bắt lỗi SQL `2601`/`2627`) là lớp chặn cuối. `SeatHoldExpiryService` quét mỗi 30 giây để nhả ghế quá hạn, nhưng khi giữ chỗ vẫn phải tự kiểm tra `GiuTamHetHan`.
 - **Real-time:** `SeatStateNotifier` là singleton in-memory phát sự kiện cho các circuit Blazor, nên chỉ đúng khi chạy một container `web`.
@@ -57,7 +57,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 ## 5. Bảo mật cho Public Repo & Git Workflow (Phase 0)
 
 - **Tuyệt đối không commit** `.env`, mật khẩu SQL Server thật, connection string thật, token, khóa ký hay dữ liệu cá nhân thật (`CCCD`, số điện thoại thật). Chỉ commit `.env.example` và seed dữ liệu giả.
-- **Nhánh `main` được bảo vệ:** cấm push thẳng; mọi thay đổi đi qua Pull Request từ nhánh trong repo chung về `main`, bắt buộc CI xanh và xử lý xong mọi thảo luận trên PR. Không bắt buộc người approve; GitHub Copilot review tự động để hỗ trợ.
+- **Nhánh `main` được bảo vệ:** cấm push thẳng; mọi thay đổi đi qua Pull Request từ nhánh trong repo chung về `main`, bắt buộc CI xanh và xử lý xong mọi thảo luận trên PR. Không bắt buộc người approve và không dùng GitHub Copilot review: người làm PR tự kiểm tra toàn bộ diff rồi squash merge.
 - **Conventional Commits:** `feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`, `db:`.
 - **Chỉ có một migration schema** (`InitialCreate`) khớp 100% với PDM. Sau khi merge vào `main`, không sửa và không tạo thêm migration schema.
 - **Trọng tâm khi review PR:** lệch PDM, transaction giữ chỗ/thanh toán, công thức tiền, sửa giao dịch của ca đã chốt, thiếu kiểm tra vai trò ở server, lộ secrets.
