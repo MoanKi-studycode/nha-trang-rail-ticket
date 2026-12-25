@@ -64,10 +64,13 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** solution đã có 4 tầng và 2 project test, chưa có entity hay nghiệp vụ; `IntegrationTests` chưa có test nào. `docker compose` đã chạy được nhưng chưa tạo CSDL; lệnh `dotnet ef` dùng được từ Issue `#7` trong `ISSUES.md`. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** xong Issue `#1` đến `#7`: Domain, `AppDbContext` và migration `InitialCreate`. Chưa có seed, service hay màn hình nghiệp vụ. `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
 - Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - Docker: chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`), rồi chạy `docker compose up --build -d --wait`. Web ở `http://localhost:8080` (kiểm tra sức khỏe tại `/healthz`), SQL Server chỉ mở trên `127.0.0.1:1433`. Mật khẩu `sa` được ghi vào volume ở lần chạy đầu, đổi `.env` sau đó không đổi mật khẩu này.
+- Chạy từ máy (ngoài Docker) thì đặt biến môi trường `ConnectionStrings__DefaultConnection` với `Server=127.0.0.1,1433`, vì tên `sqlserver` trong `.env` chỉ dùng được bên trong Compose.
+- `IntegrationTests` cần biến môi trường `NTRT_TEST_SQLSERVER` (connection string tới SQL Server, không cần `Database`); thiếu biến này thì test bị bỏ qua, và CI hiện đang bỏ qua. Mỗi test tự tạo và xóa CSDL tạm `NTRT_Test_*`. `SchemaMatchesPdmTests` so CSDL tạo từ migration với CSDL tạo từ file PDM.
+- Giá trị trạng thái tiếng Việt trong CSDL chỉ khai báo ở `DatabaseValues`; code nghiệp vụ dùng enum trong `Domain/Enums`.
 - CI (`.github/workflows/dotnet-ci.yml`, check `build-test`) luôn kiểm tra SHA256 của file PDM; chỉ restore/build/test khi repo đã có `.sln`, `.slnx` hoặc `.csproj`.
 - Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
 
@@ -81,7 +84,7 @@ dotnet test tests/NhaTrangRailTicket.UnitTests -c Release --filter "FullyQualifi
 docker compose config
 docker compose up --build -d
 
-dotnet ef migrations add <TenMigration> \
+dotnet ef migrations has-pending-model-changes \
   --project src/NhaTrangRailTicket.Infrastructure \
   --startup-project src/NhaTrangRailTicket.Web
 
