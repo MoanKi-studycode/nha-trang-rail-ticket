@@ -8,7 +8,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 1. Quyết định kỹ thuật đã chốt
 
-- **Nền tảng & ngôn ngữ:** C# / **.NET 8 LTS** (Clean Architecture 4 tầng trong `NhaTrangRailTicket.sln`).
+- **Nền tảng & ngôn ngữ:** C# / **.NET 10 LTS** (Clean Architecture 4 tầng trong `NhaTrangRailTicket.sln`).
 - **Giao diện:** **Web nội bộ** bằng **ASP.NET Core Blazor Web App (Interactive Server)**, hỗ trợ **đặt vé theo từng toa tàu** (hiển thị sơ đồ ghế/giường theo `ViTriTang` T1/T2/T3 và cập nhật trạng thái real-time giữa các quầy).
 - **CSDL & môi trường chạy:** **SQL Server** triển khai bằng **Docker Compose** (`docker-compose.yml` gồm `sqlserver` + `web`).
 - **Tích hợp ngoài:** **Giả lập (mock)** qua `IPaymentGateway` (`MockPaymentGateway` cho VietQR) và `IInvoiceService` (`MockInvoiceService` cho mã tra cứu HĐĐT).
@@ -66,7 +66,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 **Hiện trạng:** solution đã có 4 tầng và 2 project test, chưa có entity hay nghiệp vụ; `IntegrationTests` chưa có test nào. Lệnh `docker compose` dùng được từ Issue `#5`, lệnh `dotnet ef` từ Issue `#7` trong `ISSUES.md`. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
-- Template của SDK 10 trở lên không còn `net8.0`: khi thêm project, viết `.csproj` theo mẫu project có sẵn, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
+- Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - CI (`.github/workflows/dotnet-ci.yml`, check `build-test`) luôn kiểm tra SHA256 của file PDM; chỉ restore/build/test khi repo đã có `.sln`, `.slnx` hoặc `.csproj`.
 - Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
 

@@ -2,7 +2,7 @@
 
 ## 1. Tổng quan kiến trúc
 
-Dự án áp dụng **Clean Architecture** tinh gọn trên **.NET 8 LTS (C#)** kết hợp **ASP.NET Core Blazor Web App (Interactive Server)**, **SQL Server** và **Docker Compose**.
+Dự án áp dụng **Clean Architecture** tinh gọn trên **.NET 10 LTS (C#)** kết hợp **ASP.NET Core Blazor Web App (Interactive Server)**, **SQL Server** và **Docker Compose**.
 
 ### Lý do chọn Blazor Interactive Server
 - Tối ưu cho bài toán **web nội bộ dùng C# là chính** (giảm thiểu JavaScript).
@@ -122,7 +122,7 @@ NhaTrangRailTicket.sln
 
 Hai service tối thiểu trong `docker-compose.yml`:
 - **`sqlserver`**: image `mcr.microsoft.com/mssql/server:2022-latest`, gắn named volume `sqlserver_data`, cấu hình healthcheck kiểm tra sẵn sàng trước khi `app` chạy.
-- **`web`**: multi-stage `Dockerfile` trên `mcr.microsoft.com/dotnet/sdk:8.0` (build) và `mcr.microsoft.com/dotnet/aspnet:8.0` (runtime), nhận `ConnectionStrings__DefaultConnection` từ `.env`, chạy migration & seed an toàn khi khởi động ở môi trường Development/Demo.
+- **`web`**: multi-stage `Dockerfile` trên `mcr.microsoft.com/dotnet/sdk:10.0` (build) và `mcr.microsoft.com/dotnet/aspnet:10.0` (runtime), nhận `ConnectionStrings__DefaultConnection` từ `.env`, chạy migration & seed an toàn khi khởi động ở môi trường Development/Demo.
 - **Bảo mật Public Repo:** `.env` nằm trong `.gitignore`; chỉ commit `.env.example` với giá trị giả. Không bao giờ hardcode mật khẩu SQL Server trong `appsettings.json`.
 
 ## 7. Bảo mật & vận hành
