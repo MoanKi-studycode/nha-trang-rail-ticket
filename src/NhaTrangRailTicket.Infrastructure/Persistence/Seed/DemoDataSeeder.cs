@@ -118,7 +118,7 @@ public static class DemoDataSeeder
         MaChinhSach = id,
         TenDoiTuong = target,
         TyLeGiamGia = discountRate,
-        TrangThaiApDung = "Đang áp dụng"
+        TrangThaiApDung = QuyTacUuDai.TrangThaiDangApDung
     };
 
     private static async Task AddMissingEmployeesAsync(AppDbContext context)

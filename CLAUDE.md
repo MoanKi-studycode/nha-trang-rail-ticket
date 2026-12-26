@@ -52,6 +52,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - **Thứ tự khóa:** cập nhật `CHONGOI` trước rồi mới tới `VETAU`. `TicketIssuingService` và `PaymentService` phải khóa dòng `CHONGOI` trong cùng transaction, nếu không vé mới có thể lọt qua lúc ghế đang bị nhả.
 - **Chống bán trùng:** transaction + `RowVersion` là lớp chính, `UX_VETAU_ActiveSeat` (bắt lỗi SQL `2601`/`2627`) là lớp chặn cuối. `SeatHoldExpiryService` quét mỗi 30 giây để nhả ghế quá hạn, nhưng khi giữ chỗ vẫn phải tự kiểm tra `GiuTamHetHan`.
 - **Kiểm tra quyền trong service:** gọi `ICurrentEmployeeAccessor.RequireRoleAsync(...)` ở đầu thao tác nghiệp vụ; sai vai trò thì ném `UnauthorizedAccessException`.
+- **Lỗi nghiệp vụ:** ném `BusinessRuleException` với mã trong `BusinessError` và thông báo tiếng Việt hiển thị được cho nhân viên; dữ liệu nhập sai thì ném `ValidationException` của FluentValidation.
 - **Đăng nhập:** form POST tới `/auth/login` (`userName`, `password`, `returnUrl`) và `/auth/logout`, bắt buộc có antiforgery token; đăng nhập lỗi quay về `/login?error=<LoginStatus>`. Trang nghiệp vụ gắn `[Authorize(Policy = AuthorizationPolicies.Require...)]`.
 - **Truy cập dữ liệu trong service:** lấy `IAppDbContext` từ `IAppDbContextFactory`, mỗi thao tác một context, vì circuit Blazor sống lâu và có thể chạy nhiều thao tác cùng lúc.
 - **Real-time:** `SeatStateNotifier` là singleton in-memory phát sự kiện cho các circuit Blazor, nên chỉ đúng khi chạy một container `web`.
@@ -69,7 +70,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** xong Issue `#1` đến `#9` và `#11`: Domain, `AppDbContext`, migration `InitialCreate`, seed dữ liệu demo, đăng nhập và phân quyền phía server, giữ chỗ 10 phút. Issue `#10` (tra cứu chuyến/toa/chỗ) chưa làm. Chưa có màn hình nào, kể cả trang `/login` (Issue `#17`). `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** xong Issue `#1` đến `#9`, `#11` và `#12`: Domain, `AppDbContext`, migration `InitialCreate`, seed dữ liệu demo, đăng nhập và phân quyền phía server, giữ chỗ 10 phút, kiểm tra hành khách và tính giá. Issue `#10` (tra cứu chuyến/toa/chỗ) chưa làm. Chưa có màn hình nào, kể cả trang `/login` (Issue `#17`). `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
 - Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - Docker: chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`), rồi chạy `docker compose up --build -d --wait`. Web ở `http://localhost:8080` (kiểm tra sức khỏe tại `/healthz`), SQL Server chỉ mở trên `127.0.0.1:1433`. Mật khẩu `sa` được ghi vào volume ở lần chạy đầu, đổi `.env` sau đó không đổi mật khẩu này.

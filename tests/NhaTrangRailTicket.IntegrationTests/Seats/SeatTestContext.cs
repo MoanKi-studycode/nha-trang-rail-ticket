@@ -5,6 +5,7 @@ using NhaTrangRailTicket.Application.DTOs;
 using NhaTrangRailTicket.Application.Services;
 using NhaTrangRailTicket.Domain.Entities;
 using NhaTrangRailTicket.Domain.Enums;
+using NhaTrangRailTicket.Infrastructure.Persistence;
 using NhaTrangRailTicket.Infrastructure.Persistence.Seed;
 using NhaTrangRailTicket.IntegrationTests.Persistence;
 using NhaTrangRailTicket.IntegrationTests.Support;
@@ -38,6 +39,8 @@ public sealed class SeatTestContext : IAsyncDisposable
         await DemoDataSeeder.SeedAsync(context);
         return new SeatTestContext(database, signedInRole);
     }
+
+    public AppDbContext CreateDbContext() => _database.CreateContext();
 
     public static string SeatId(int number) => $"{CarriageId}-{number:D2}";
 
