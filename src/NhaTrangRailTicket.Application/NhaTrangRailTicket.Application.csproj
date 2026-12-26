@@ -10,4 +10,8 @@
     <ProjectReference Include="../NhaTrangRailTicket.Domain/NhaTrangRailTicket.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
+  </ItemGroup>
+
 </Project>

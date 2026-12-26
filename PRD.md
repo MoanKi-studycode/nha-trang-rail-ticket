@@ -22,7 +22,8 @@
 ## 3. Yêu cầu chức năng (Functional Requirements)
 
 ### FR-01: Xác thực & phân quyền
-- Đăng nhập bằng `TenDangNhap` và mật khẩu đã băm (`MatKhauHash`), khóa tạm tài khoản khi nhập sai vượt ngưỡng.
+- Đăng nhập bằng `TenDangNhap` và mật khẩu đã băm (`MatKhauHash`), khóa tạm tài khoản khi nhập sai vượt ngưỡng: **5 lần liên tiếp thì khóa 15 phút** (`BiKhoaDen`).
+- Chỉ tài khoản có `TrangThaiLamViec = 'Đang làm việc'` được đăng nhập.
 - Mọi thao tác nghiệp vụ phải kiểm tra `VaiTro` ở tầng Application/Server (không chỉ ẩn nút trên giao diện).
 
 ### FR-02: Tra cứu chuyến tàu & đặt vé theo từng toa tàu

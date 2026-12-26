@@ -1,10 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Conventions;
+using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Domain.Entities;
 
 namespace NhaTrangRailTicket.Infrastructure.Persistence;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IAppDbContext
 {
     public DbSet<ChuyenTau> ChuyenTau => Set<ChuyenTau>();
 

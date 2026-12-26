@@ -1,16 +1,24 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Infrastructure.Persistence;
 using NhaTrangRailTicket.Infrastructure.Persistence.Seed;
+using NhaTrangRailTicket.Infrastructure.Security;
 
 namespace NhaTrangRailTicket.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration) =>
-        services.AddDbContext<AppDbContext>(options =>
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddDbContextFactory<AppDbContext>(options =>
             options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
+        services.AddSingleton<IAppDbContextFactory, AppDbContextFactory>();
+        services.AddSingleton<IPasswordVerifier, PasswordVerifier>();
+
+        return services;
+    }
 
     public static async Task MigrateDatabaseAsync(this IServiceProvider services)
     {
