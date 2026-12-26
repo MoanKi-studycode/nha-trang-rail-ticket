@@ -1,0 +1,8 @@
+namespace NhaTrangRailTicket.Web.Security;
+
+public static class AuthorizationPolicies
+{
+    public const string RequireSeller = nameof(RequireSeller);
+    public const string RequireAccountant = nameof(RequireAccountant);
+    public const string RequireSupervisor = nameof(RequireSupervisor);
+}

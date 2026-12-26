@@ -44,6 +44,14 @@ jobs:
         if: env.HAS_SOLUTION == 'true'
         run: dotnet build --no-restore -c Release
 
+      - name: Start SQL Server
+        if: env.HAS_SOLUTION == 'true'
+        run: |
+          password="Ci1-$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          MSSQL_SA_PASSWORD="$password" ConnectionStrings__DefaultConnection=unused docker compose up -d --wait sqlserver
+          echo "NTRT_TEST_SQLSERVER=Server=127.0.0.1,1433;User Id=sa;Password=$password;TrustServerCertificate=True" >> "$GITHUB_ENV"
+
       - name: Test
         if: env.HAS_SOLUTION == 'true'
         run: dotnet test --no-build -c Release --verbosity normal

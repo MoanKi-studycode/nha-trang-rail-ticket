@@ -2,12 +2,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NhaTrangRailTicket.Domain.Entities;
 using NhaTrangRailTicket.Domain.Enums;
+using NhaTrangRailTicket.Domain.Rules;
 
 namespace NhaTrangRailTicket.Infrastructure.Persistence.Seed;
 
 public static class DemoDataSeeder
 {
-    private const string DemoPassword = "Demo@123456";
+    public const string DemoPassword = "Demo@123456";
     private const int VietnamUtcOffsetHours = 7;
     private const int DaysUntilFirstDeparture = 7;
 
@@ -140,7 +141,7 @@ public static class DemoDataSeeder
             MaNhanVien = id,
             HoTenNV = fullName,
             VaiTro = role,
-            TrangThaiLamViec = "Đang làm việc",
+            TrangThaiLamViec = QuyTacNhanVien.TrangThaiDangLamViec,
             TenDangNhap = userName,
             MatKhauHash = string.Empty
         };

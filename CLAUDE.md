@@ -49,6 +49,8 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - **Phụ thuộc:** `Domain` ← `Application` ← `Infrastructure`; `Web` là Composition Root. Interface tích hợp đặt ở `Application/Abstractions`, cài đặt ở `Infrastructure`. File `.razor` không truy vấn EF Core trực tiếp. Trang mặc định render tĩnh (để đăng nhập cookie hoạt động); trang cần tương tác tự khai báo `@rendermode InteractiveServer`.
 - **Giữ chỗ và lập vé là hai bước:** `SeatReservationService` chỉ cập nhật `CHONGOI` và trả `RowVersion` mới làm bằng chứng sở hữu chỗ. `TicketIssuingService` chỉ tạo `VETAU` khi đã có hành khách, ưu đãi và giá, với `RowVersion` khớp và chưa quá `GiuTamHetHan`. Lập vé không gia hạn giữ chỗ.
 - **Chống bán trùng:** transaction + `RowVersion` là lớp chính, `UX_VETAU_ActiveSeat` (bắt lỗi SQL `2601`/`2627`) là lớp chặn cuối. `SeatHoldExpiryService` quét mỗi 30 giây để nhả ghế quá hạn, nhưng khi giữ chỗ vẫn phải tự kiểm tra `GiuTamHetHan`.
+- **Đăng nhập:** form POST tới `/auth/login` (`userName`, `password`, `returnUrl`) và `/auth/logout`, bắt buộc có antiforgery token; đăng nhập lỗi quay về `/login?error=<LoginStatus>`. Trang nghiệp vụ gắn `[Authorize(Policy = AuthorizationPolicies.Require...)]`.
+- **Truy cập dữ liệu trong service:** lấy `IAppDbContext` từ `IAppDbContextFactory`, mỗi thao tác một context, vì circuit Blazor sống lâu và có thể chạy nhiều thao tác cùng lúc.
 - **Real-time:** `SeatStateNotifier` là singleton in-memory phát sự kiện cho các circuit Blazor, nên chỉ đúng khi chạy một container `web`.
 - **`CATRUC` là điểm khóa chung:** thanh toán, duyệt biên bản và chốt ca phải khóa cùng dòng `CATRUC` trong transaction.
 - **Tiền hoàn không phải giao dịch:** lưu ở `BIENBAN_DOITRA.SoTienHoanTra`, không tạo `GIAODICH_TT` âm. Tiền `POS` tính bằng `SUM`, không có cột trong `CATRUC`.
@@ -64,12 +66,12 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** xong Issue `#1` đến `#8`: Domain, `AppDbContext`, migration `InitialCreate` và seed dữ liệu demo. Chưa có service hay màn hình nghiệp vụ. `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** xong Issue `#1` đến `#9`: Domain, `AppDbContext`, migration `InitialCreate`, seed dữ liệu demo, đăng nhập và phân quyền phía server. Chưa có màn hình nào, kể cả trang `/login` (Issue `#17`). `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
 - Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - Docker: chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`), rồi chạy `docker compose up --build -d --wait`. Web ở `http://localhost:8080` (kiểm tra sức khỏe tại `/healthz`), SQL Server chỉ mở trên `127.0.0.1:1433`. Mật khẩu `sa` được ghi vào volume ở lần chạy đầu, đổi `.env` sau đó không đổi mật khẩu này.
 - Chạy từ máy (ngoài Docker) thì đặt biến môi trường `ConnectionStrings__DefaultConnection` với `Server=127.0.0.1,1433`, vì tên `sqlserver` trong `.env` chỉ dùng được bên trong Compose.
-- `IntegrationTests` cần biến môi trường `NTRT_TEST_SQLSERVER` (connection string tới SQL Server, không cần `Database`); thiếu biến này thì test bị bỏ qua, và CI hiện đang bỏ qua. Mỗi test tự tạo và xóa CSDL tạm `NTRT_Test_*`. `SchemaMatchesPdmTests` so CSDL tạo từ migration với CSDL tạo từ file PDM.
+- `IntegrationTests` cần biến môi trường `NTRT_TEST_SQLSERVER` (connection string tới SQL Server, không cần `Database`); thiếu biến này thì test bị bỏ qua. CI tự bật SQL Server từ `docker-compose.yml` nên chạy đủ các test này. Mỗi test tự tạo và xóa CSDL tạm `NTRT_Test_*`. `SchemaMatchesPdmTests` so CSDL tạo từ migration với CSDL tạo từ file PDM.
 - Giá trị trạng thái tiếng Việt trong CSDL chỉ khai báo ở `DatabaseValues`; code nghiệp vụ dùng enum trong `Domain/Enums`.
 - CI (`.github/workflows/dotnet-ci.yml`, check `build-test`) luôn kiểm tra SHA256 của file PDM; chỉ restore/build/test khi repo đã có `.sln`, `.slnx` hoặc `.csproj`.
 - Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
