@@ -30,5 +30,6 @@ public class QuyTacChoNgoiTests
         };
 
         Assert.Equal(ketQua, QuyTacChoNgoi.CoTheGiu(choNgoi, ThoiDiem));
+        Assert.Equal(trangThai == TrangThaiCho.GiuTam && soGiayConLai > 0, QuyTacChoNgoi.DangDuocGiu(choNgoi, ThoiDiem));
     }
 }
