@@ -2,7 +2,7 @@
 
 Ứng dụng web nội bộ quản lý bán vé tại quầy. Đồ án môn PTTK-HTTT, Nhóm 8, lớp 66.CNPM, Trường Đại học Nha Trang.
 
-**Trạng thái:** Phase 1, đã có khung solution, Docker, CSDL, dữ liệu mẫu, đăng nhập và giữ chỗ phía server; chưa có màn hình nghiệp vụ. Thanh toán và hóa đơn điện tử là giả lập.
+**Trạng thái:** Phase 1, đã có khung solution, Docker, CSDL, dữ liệu mẫu, đăng nhập, giữ chỗ và tính giá phía server; chưa có màn hình nghiệp vụ. Thanh toán và hóa đơn điện tử là giả lập.
 
 | Tài liệu | Nội dung |
 |---|---|

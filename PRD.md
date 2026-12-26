@@ -42,8 +42,10 @@
 
 ### FR-04: Nhập hành khách, áp dụng ưu đãi & tính giá snapshot
 - Ghi nhận thông tin định danh hành khách (`HANHKHACH`: `HoTen`, `LoaiGiayTo`, `SoGiayTo_NgaySinh`, `SoDienThoai`).
+  - `LoaiGiayTo` nhận `CCCD` (12 chữ số), `Hộ chiếu` (6 đến 9 chữ cái hoặc chữ số) hoặc `Ngày sinh` (`dd/MM/yyyy`, dùng cho trẻ em).
 - Chọn 1 chính sách ưu đãi đang áp dụng (`CHINHSACH_UUDAI`: Toàn vé, Sinh viên, Người cao tuổi, Trẻ em).
 - Lưu **snapshot giá bất biến** trên `VETAU`: `GiaVeGoc`, `TienGiamGia`, `ThanhTien = GiaVeGoc - TienGiamGia`.
+  - `TienGiamGia` = `GiaVeGoc` x `TyLeGiamGia` / 100, làm tròn đến đồng, 0,5 làm tròn lên.
 
 ### FR-05: Thanh toán giả lập (Mock) & phát hành thẻ lên tàu
 - Hỗ trợ chọn `PhuongThucTT`: `Tiền mặt`, `Chuyển khoản QR` (sinh mã QR giả lập + nút xác nhận đã nhận tiền), `POS`.

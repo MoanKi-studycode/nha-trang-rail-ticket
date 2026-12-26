@@ -1,6 +1,9 @@
+using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NhaTrangRailTicket.Application.DTOs;
 using NhaTrangRailTicket.Application.Services;
+using NhaTrangRailTicket.Application.Validators;
 
 namespace NhaTrangRailTicket.Application;
 
@@ -10,9 +13,12 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<SeatStateNotifier>();
+        services.AddSingleton<IValidator<PassengerInput>, PassengerInputValidator>();
         services.AddScoped<AuthService>();
         services.AddScoped<SeatReservationService>();
         services.AddScoped<ExpiredSeatReleaseService>();
+        services.AddScoped<PassengerService>();
+        services.AddScoped<PricingService>();
 
         return services;
     }
