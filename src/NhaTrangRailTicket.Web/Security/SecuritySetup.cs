@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Authentication.Cookies;
+using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Domain.Enums;
 
 namespace NhaTrangRailTicket.Web.Security;
@@ -31,6 +32,7 @@ public static class SecuritySetup
             .AddPolicy(AuthorizationPolicies.RequireSupervisor, policy => policy.RequireRole(nameof(VaiTro.TrucBan)));
         services.AddCascadingAuthenticationState();
         services.AddAntiforgery();
+        services.AddScoped<ICurrentEmployeeAccessor, CurrentEmployeeAccessor>();
 
         return services;
     }
