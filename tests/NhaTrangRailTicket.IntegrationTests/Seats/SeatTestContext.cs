@@ -20,13 +20,16 @@ public sealed class SeatTestContext : IAsyncDisposable
     private SeatTestContext(TemporaryDatabase database, VaiTro? signedInRole)
     {
         _database = database;
+        Employee = new SignedInEmployee(signedInRole);
         Services = new ServiceCollection()
             .AddRailTicketServices(database, Clock)
-            .AddSingleton<ICurrentEmployeeAccessor>(new SignedInEmployee(signedInRole))
+            .AddSingleton<ICurrentEmployeeAccessor>(Employee)
             .BuildServiceProvider();
     }
 
     public AdjustableTimeProvider Clock { get; } = new();
+
+    public SignedInEmployee Employee { get; }
 
     public ServiceProvider Services { get; }
 

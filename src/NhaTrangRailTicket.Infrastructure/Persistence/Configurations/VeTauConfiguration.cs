@@ -58,7 +58,7 @@ internal sealed class VeTauConfiguration : IEntityTypeConfiguration<VeTau>
 
         builder.HasIndex(entity => new { entity.MaChuyenTau, entity.MaCho })
             .IsUnique()
-            .HasDatabaseName("UX_VETAU_ActiveSeat")
+            .HasDatabaseName(DatabaseIndexNames.ActiveSeat)
             .HasFilter(DatabaseValues.InClause(
                 nameof(VeTau.TrangThaiVe),
                 [DatabaseValues.TrangThaiVe[TrangThaiVe.GiuTam], DatabaseValues.TrangThaiVe[TrangThaiVe.DaIn]]));

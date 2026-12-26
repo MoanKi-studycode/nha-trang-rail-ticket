@@ -2,5 +2,12 @@ namespace NhaTrangRailTicket.Application.Services;
 
 public enum BusinessError
 {
-    DiscountPolicyNotActive
+    DiscountPolicyNotActive,
+    SeatHoldLost,
+    SeatAlreadyTicketed,
+    NoOpenShift,
+    TicketNotPayable,
+    NothingToCollect,
+    TransferRequestInvalid,
+    TransferAlreadyUsed
 }

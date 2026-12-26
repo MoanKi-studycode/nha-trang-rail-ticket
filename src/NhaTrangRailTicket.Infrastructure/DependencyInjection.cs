@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Infrastructure.BackgroundJobs;
+using NhaTrangRailTicket.Infrastructure.Integrations;
 using NhaTrangRailTicket.Infrastructure.Persistence;
 using NhaTrangRailTicket.Infrastructure.Persistence.Seed;
 using NhaTrangRailTicket.Infrastructure.Security;
@@ -17,6 +18,9 @@ public static class DependencyInjection
             options.UseSqlServer(configuration.GetConnectionString("DefaultConnection")));
         services.AddSingleton<IAppDbContextFactory, AppDbContextFactory>();
         services.AddSingleton<IPasswordVerifier, PasswordVerifier>();
+        services.AddSingleton<IActiveSeatConflictDetector, ActiveSeatConflictDetector>();
+        services.AddSingleton<IPaymentGateway, MockPaymentGateway>();
+        services.AddSingleton<IInvoiceService, MockInvoiceService>();
         services.AddHostedService<SeatHoldExpiryService>();
 
         return services;
