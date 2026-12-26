@@ -27,10 +27,14 @@ public class AuthorizationPolicyTests
 
         foreach (var role in Enum.GetValues<VaiTro>())
         {
-            var principal = EmployeePrincipal.Create(new AuthenticatedEmployee("NV01", "Nhân viên mẫu", role));
+            var employee = new AuthenticatedEmployee("NV01", "Nhân viên mẫu", role);
+            var principal = EmployeePrincipal.Create(employee);
+            Assert.Equal(employee, EmployeePrincipal.Read(principal));
             Assert.Equal(RoleByPolicy[policy] == role, (await authorization.AuthorizeAsync(principal, policy)).Succeeded);
         }
 
-        Assert.False((await authorization.AuthorizeAsync(new ClaimsPrincipal(new ClaimsIdentity()), policy)).Succeeded);
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+        Assert.Null(EmployeePrincipal.Read(anonymous));
+        Assert.False((await authorization.AuthorizeAsync(anonymous, policy)).Succeeded);
     }
 }
