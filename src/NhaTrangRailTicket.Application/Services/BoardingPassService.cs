@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Application.DTOs;
 using NhaTrangRailTicket.Domain.Enums;
+using NhaTrangRailTicket.Domain.Rules;
 
 namespace NhaTrangRailTicket.Application.Services;
 
@@ -40,7 +41,7 @@ public class BoardingPassService(
                 ticket.ChuyenTau.NgayKhoiHanh,
                 ticket.ChuyenTau.GioXuatPhat,
                 ticket.ChoNgoi.ToaXe.SoToa,
-                ticket.ChoNgoi.ToaXe.LoaiToa,
+                QuyTacToaXe.MoTa(ticket.ChoNgoi.ToaXe.LoaiToa, ticket.ChoNgoi.ToaXe.SoLuongCho),
                 ticket.ChoNgoi.SoCho,
                 ticket.ChoNgoi.ViTriTang,
                 ticket.ChinhSachUuDai.TenDoiTuong,

@@ -65,7 +65,7 @@ internal sealed class QuestPdfTicketGenerator(IQrCodeRenderer qrCodeRenderer) : 
             AddRow(table, "Hành khách", boardingPass.HoTen, isImportant: true);
             AddRow(table, boardingPass.LoaiGiayTo, boardingPass.SoGiayTo_NgaySinh);
             AddRow(table, "Khởi hành", FormatDeparture(boardingPass), isImportant: true);
-            AddRow(table, "Toa", $"{boardingPass.SoToa} ({boardingPass.LoaiToa})", isImportant: true);
+            AddRow(table, "Toa", $"{boardingPass.SoToa} ({boardingPass.MoTaToa})", isImportant: true);
             AddRow(table, "Chỗ", $"{boardingPass.SoCho}, tầng {boardingPass.ViTriTang}", isImportant: true);
             AddRow(table, "Đối tượng", boardingPass.TenDoiTuong);
             AddRow(table, "Giá vé", FormatMoney(boardingPass.GiaVeGoc));

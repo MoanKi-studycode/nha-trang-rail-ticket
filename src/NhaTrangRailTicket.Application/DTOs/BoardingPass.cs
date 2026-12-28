@@ -14,7 +14,7 @@ public sealed record BoardingPass(
     DateOnly NgayKhoiHanh,
     TimeOnly GioXuatPhat,
     int SoToa,
-    string LoaiToa,
+    string MoTaToa,
     int SoCho,
     string ViTriTang,
     string TenDoiTuong,

@@ -28,7 +28,10 @@
 
 ### FR-02: Tra cứu chuyến tàu & đặt vé theo từng toa tàu
 - Tìm kiếm chuyến tàu (`CHUYENTAU`) theo `GaDi`, `GaDen`, `NgayKhoiHanh`, `MacTau` (SE, SNT...).
-- Hiển thị danh sách toa xe (`TOAXE`) của chuyến đã chọn, sắp xếp theo `SoToa` kèm `LoaiToa` (ngồi mềm, khoang 4, khoang 6...) và số chỗ còn trống.
+- Hiển thị danh sách toa xe (`TOAXE`) của chuyến đã chọn, sắp xếp theo `SoToa` kèm mã loại toa và số chỗ còn trống.
+  - **Mác tàu** gồm chữ (`SE` tàu nhanh Bắc Nam, `TN` tàu thường Bắc Nam, `SNT` Sài Gòn - Nha Trang...) và số: số lẻ chạy hướng Bắc vào Nam, số chẵn chạy hướng Nam ra Bắc.
+  - **Toa** đánh số thứ tự (`SoToa`) kèm mã loại toa. `LoaiToa` lưu mã loại: `NC`, `NM` (ngồi cứng, ngồi mềm), `NCL`, `NML` (có điều hòa), `Bn`, `BnL` (nằm cứng, khoang 6 giường 3 tầng), `An`, `AnL` (nằm mềm, khoang 4 giường 2 tầng), `VIP` (khoang 2 giường), `HC` (toa hàng ăn), `CV` (toa công vụ).
+  - Ký hiệu hiển thị là mã loại ghép với `SoLuongCho`, ví dụ `NML56`. Toa `HC` và `CV` có trong đoàn tàu nhưng không bán chỗ, nên không có dòng `CHONGOI`.
 - Hiển thị **sơ đồ ghế/giường trực quan theo từng toa** (`CHONGOI`):
   - Phân biệt rõ **tầng** (`ViTriTang`: T1, T2, T3) đối với toa giường nằm và số thứ tự ghế (`SoCho`).
   - Phân biệt màu trạng thái: `Trống`, `Giữ tạm` (kèm đếm ngược 10 phút), `Đã bán`.

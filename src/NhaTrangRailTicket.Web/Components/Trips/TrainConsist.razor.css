@@ -65,6 +65,11 @@ li + li::before {
     width: 13rem;
 }
 
+.service-car {
+    align-content: start;
+    border-top-color: var(--ink-soft);
+}
+
 .carriage strong {
     font-size: 1.125rem;
 }

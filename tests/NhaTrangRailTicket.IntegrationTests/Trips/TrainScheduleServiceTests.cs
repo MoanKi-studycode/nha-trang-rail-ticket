@@ -21,17 +21,17 @@ public class TrainScheduleServiceTests
         var schedule = scope.ServiceProvider.GetRequiredService<TrainScheduleService>();
 
         var trips = await schedule.SearchTripsAsync(new TripSearch("nha trang", "Hà Nội", null, "se"));
-        Assert.Equal(["SE4", "SE2"], trips.Select(trip => trip.MaChuyenTau));
+        Assert.Equal(["SE4", "SE2", "SE6"], trips.Select(trip => trip.MaChuyenTau));
         Assert.Equal(["SE2"], (await schedule.SearchTripsAsync(new TripSearch(NgayKhoiHanh: trips[1].NgayKhoiHanh, MacTau: "SE2"))).Select(trip => trip.MaChuyenTau));
 
-        Assert.Equal([(1, 46), (2, 28), (3, 42)], await ReadAvailabilityAsync(schedule));
+        Assert.Equal([(1, 54), (2, 56), (3, 42), (4, 42), (5, 0), (6, 28), (7, 28), (8, 0)], await ReadAvailabilityAsync(schedule));
         var tier = Assert.Single(await schedule.GetSeatMapAsync(CarriageId));
-        Assert.Equal(48, tier.Seats.Count);
+        Assert.Equal(56, tier.Seats.Count);
         Assert.Equal([TrangThaiCho.GiuTam, TrangThaiCho.DaBan, TrangThaiCho.Trong], tier.Seats.Take(3).Select(seat => seat.TrangThaiCho));
         Assert.Equal(["T1", "T2", "T3"], (await schedule.GetSeatMapAsync("SE2-03")).Select(level => level.ViTriTang));
 
         seats.Clock.Advance(SeatReservationService.HoldDuration);
-        Assert.Equal((1, 47), (await ReadAvailabilityAsync(schedule))[0]);
+        Assert.Equal((1, 55), (await ReadAvailabilityAsync(schedule))[0]);
         Assert.Equal(TrangThaiCho.Trong, (await schedule.GetSeatMapAsync(CarriageId))[0].Seats[0].TrangThaiCho);
     }
 
@@ -48,11 +48,11 @@ public class TrainScheduleServiceTests
         var allTrips = await schedule.SearchTripsAsync(new TripSearch());
         var remainingTrips = await schedule.SearchTripsAsync(new TripSearch(AnChuyenDaChay: true));
 
-        Assert.Equal([("SNT2", true), ("SE2", true), ("SE4", false), ("SNT4", false)], allTrips.Select(trip => (trip.MaChuyenTau, trip.DaKhoiHanh)));
-        Assert.Equal(["SE4", "SNT4"], remainingTrips.Select(trip => trip.MaChuyenTau));
+        Assert.Equal([("SNT2", true), ("SE2", true), ("SE4", false), ("SE1", false)], allTrips.Take(4).Select(trip => (trip.MaChuyenTau, trip.DaKhoiHanh)));
+        Assert.Equal(["SE4", "SE1", "SE6", "SE3", "SNT4", "SNT1"], remainingTrips.Select(trip => trip.MaChuyenTau));
         var stations = await schedule.GetStationsAsync();
         Assert.Equal(["Nha Trang", "Sài Gòn"], stations.GaDi);
-        Assert.Equal(["Hà Nội", "Nha Trang"], stations.GaDen);
+        Assert.Equal(["Hà Nội", "Nha Trang", "Sài Gòn"], stations.GaDen);
     }
 
     [SqlServerFact]
@@ -66,7 +66,7 @@ public class TrainScheduleServiceTests
 
             if (allowed)
             {
-                Assert.Equal(4, (await schedule.SearchTripsAsync(new TripSearch())).Count);
+                Assert.Equal(8, (await schedule.SearchTripsAsync(new TripSearch())).Count);
                 continue;
             }
 

@@ -14,23 +14,35 @@ public static class DemoDataSeeder
     private const int DaysUntilNewDeparture = 7;
     private const int MinimumDaysUntilNextDeparture = 2;
 
-    private sealed record TripSeed(string TrainCode, string From, string To, TimeOnly DepartureTime);
+    private const int BerthsPerTierInCompartment = 2;
 
-    private sealed record CarriageSeed(int Number, string Type, int SeatCount, int TierCount, decimal BasePrice);
+    private sealed record TripSeed(string TrainCode, string From, string To, TimeOnly DepartureTime, CarriageSeed[] Carriages);
+
+    private sealed record CarriageSeed(string Type, int Capacity, int TierCount = 1, decimal BasePrice = 0);
+
+    private static readonly CarriageSeed SoftSeats = new("NML", 56, 1, 250_000m);
+    private static readonly CarriageSeed SixBerthSleeper = new("BnL", 42, 3, 380_000m);
+    private static readonly CarriageSeed FourBerthSleeper = new("AnL", 28, 2, 450_000m);
+    private static readonly CarriageSeed DiningCar = new(QuyTacToaXe.ToaHangAn, 40);
+    private static readonly CarriageSeed CrewCar = new(QuyTacToaXe.ToaCongVu, 20);
+
+    private static readonly CarriageSeed[] NorthSouthTrain =
+    [
+        SoftSeats, SoftSeats, SixBerthSleeper, SixBerthSleeper, DiningCar, FourBerthSleeper, FourBerthSleeper, CrewCar
+    ];
+
+    private static readonly CarriageSeed[] RegionalTrain = [SoftSeats, SixBerthSleeper, FourBerthSleeper];
 
     private static readonly TripSeed[] Trips =
     [
-        new("SE2", "Nha Trang", "Hà Nội", new TimeOnly(5, 30)),
-        new("SE4", "Nha Trang", "Hà Nội", new TimeOnly(3, 15)),
-        new("SNT2", "Sài Gòn", "Nha Trang", new TimeOnly(20, 30)),
-        new("SNT4", "Sài Gòn", "Nha Trang", new TimeOnly(21, 45))
-    ];
-
-    private static readonly CarriageSeed[] Carriages =
-    [
-        new(1, "Ngồi mềm", 48, 1, 250_000m),
-        new(2, "Khoang 4", 28, 2, 450_000m),
-        new(3, "Khoang 6", 42, 3, 380_000m)
+        new("SE2", "Nha Trang", "Hà Nội", new TimeOnly(5, 30), NorthSouthTrain),
+        new("SE4", "Nha Trang", "Hà Nội", new TimeOnly(3, 15), NorthSouthTrain),
+        new("SE6", "Nha Trang", "Hà Nội", new TimeOnly(16, 40), NorthSouthTrain),
+        new("SE1", "Nha Trang", "Sài Gòn", new TimeOnly(4, 20), NorthSouthTrain),
+        new("SE3", "Nha Trang", "Sài Gòn", new TimeOnly(19, 10), NorthSouthTrain),
+        new("SNT1", "Nha Trang", "Sài Gòn", new TimeOnly(22, 0), RegionalTrain),
+        new("SNT2", "Sài Gòn", "Nha Trang", new TimeOnly(20, 30), RegionalTrain),
+        new("SNT4", "Sài Gòn", "Nha Trang", new TimeOnly(21, 45), RegionalTrain)
     ];
 
     public static async Task SeedAsync(AppDbContext context, TimeProvider timeProvider)
@@ -78,33 +90,37 @@ public static class DemoDataSeeder
             TrangThaiChuyen = "Chưa khởi hành"
         };
 
-        foreach (var carriageSeed in Carriages)
+        foreach (var (index, carriageSeed) in seed.Carriages.Index())
         {
-            trip.DanhSachToaXe.Add(CreateCarriage(trip.MaChuyenTau, carriageSeed));
+            trip.DanhSachToaXe.Add(CreateCarriage(trip.MaChuyenTau, index + 1, carriageSeed));
         }
 
         return trip;
     }
 
-    private static ToaXe CreateCarriage(string tripId, CarriageSeed seed)
+    private static ToaXe CreateCarriage(string tripId, int number, CarriageSeed seed)
     {
         var carriage = new ToaXe
         {
-            MaToa = $"{tripId}-{seed.Number:D2}",
+            MaToa = $"{tripId}-{number:D2}",
             MaChuyenTau = tripId,
-            SoToa = seed.Number,
+            SoToa = number,
             LoaiToa = seed.Type,
-            SoLuongCho = seed.SeatCount
+            SoLuongCho = seed.Capacity
         };
+        if (!QuyTacToaXe.CoBanCho(seed.Type))
+        {
+            return carriage;
+        }
 
-        foreach (var seatNumber in Enumerable.Range(1, seed.SeatCount))
+        foreach (var seatNumber in Enumerable.Range(1, seed.Capacity))
         {
             carriage.DanhSachChoNgoi.Add(new ChoNgoi
             {
                 MaCho = $"{carriage.MaToa}-{seatNumber:D2}",
                 MaToa = carriage.MaToa,
                 SoCho = seatNumber,
-                ViTriTang = $"T{(seatNumber - 1) % seed.TierCount + 1}",
+                ViTriTang = $"T{(seatNumber - 1) / BerthsPerTierInCompartment % seed.TierCount + 1}",
                 DonGiaGoc = seed.BasePrice,
                 TrangThaiCho = TrangThaiCho.Trong
             });
