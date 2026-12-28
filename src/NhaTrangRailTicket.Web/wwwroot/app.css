@@ -50,6 +50,12 @@ a {
     color: var(--sea);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+    html {
+        scroll-behavior: smooth;
+    }
+}
+
 :focus-visible {
     outline: 3px solid var(--signal-amber);
     outline-offset: 2px;
@@ -143,7 +149,8 @@ button:disabled {
     opacity: 0.6;
 }
 
-input {
+input,
+select {
     background: var(--paper);
     border: 1px solid var(--ink-soft);
     border-radius: 4px;
@@ -159,7 +166,8 @@ label {
     gap: 0.25rem;
 }
 
-label input {
+label input,
+label select {
     font-weight: 400;
 }
 
@@ -200,6 +208,15 @@ label input {
 
 .button-on-dark:hover {
     background: var(--sea);
+}
+
+.visually-hidden {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
 }
 
 .notice {
@@ -274,6 +291,10 @@ label input {
     .signed-in {
         flex: 1;
         justify-content: flex-end;
+    }
+
+    .signed-in button {
+        white-space: nowrap;
     }
 
     .page {

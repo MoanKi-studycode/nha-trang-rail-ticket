@@ -1,0 +1,152 @@
+@page "/trips"
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSellerOrSupervisor)]
+@inject TrainScheduleService Schedule
+@inject NavigationManager Navigation
+
+<PageTitle>Chuyến tàu – Ga Nha Trang</PageTitle>
+
+<h1>Chuyến tàu</h1>
+
+<form method="get" action="/trips" class="search" data-enhance>
+    <label>
+        Ga đi
+        <select name="gaDi">
+            <option value="">Tất cả</option>
+            @foreach (var station in _stations.GaDi)
+            {
+                <option value="@station" selected="@(station == GaDi)">@station</option>
+            }
+        </select>
+    </label>
+    <label>
+        Ga đến
+        <select name="gaDen">
+            <option value="">Tất cả</option>
+            @foreach (var station in _stations.GaDen)
+            {
+                <option value="@station" selected="@(station == GaDen)">@station</option>
+            }
+        </select>
+    </label>
+    <label>
+        Ngày đi
+        <input type="date" name="ngay" value="@Ngay" />
+    </label>
+    <label>
+        Mác tàu
+        <input name="mac" value="@Mac" maxlength="10" placeholder="SE, SNT2" />
+    </label>
+    <button type="submit" class="button-primary">Tìm chuyến</button>
+</form>
+
+@if (_trips.Count == 0)
+{
+    <p class="notice">Không có chuyến nào khớp. Hãy bỏ bớt điều kiện hoặc chọn ngày khác.</p>
+}
+else
+{
+    <div class="trip-table">
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Tàu</th>
+                    <th scope="col">Hành trình</th>
+                    <th scope="col">Khởi hành</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col"><span class="visually-hidden">Chọn chuyến</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var trip in _trips)
+                {
+                    var isSelected = trip == _selectedTrip;
+                    <tr class="@(isSelected ? "selected" : null)">
+                        <th scope="row">@trip.MacTau</th>
+                        <td>@trip.GaDi đến @trip.GaDen</td>
+                        <td><strong>@VietnameseFormat.Time(trip.GioXuatPhat)</strong> ngày @VietnameseFormat.Date(trip.NgayKhoiHanh)</td>
+                        <td>@(trip.DaKhoiHanh ? "Đã khởi hành" : trip.TrangThaiChuyen)</td>
+                        <td>
+                            <a href="@LinkTo(trip.MaChuyenTau, null, "doan-tau")" aria-current="@(isSelected ? "true" : null)">
+                                @(isSelected ? "Đang chọn" : "Chọn toa")
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (_selectedTrip is not null)
+{
+    <section id="doan-tau" aria-label="Danh sách toa">
+        <h2>Chọn toa của tàu @_selectedTrip.MacTau ngày @VietnameseFormat.Date(_selectedTrip.NgayKhoiHanh)</h2>
+        <TrainConsist TrainCode="@_selectedTrip.MacTau"
+                      Carriages="_carriages"
+                      SelectedCarriageId="@_selectedCarriage?.MaToa"
+                      LinkToCarriage="carriageId => LinkTo(_selectedTrip.MaChuyenTau, carriageId, SeatMapAnchor)" />
+    </section>
+}
+
+@if (_selectedCarriage is not null)
+{
+    <section id="@SeatMapAnchor" aria-label="Sơ đồ chỗ">
+        <h2>Toa @_selectedCarriage.SoToa, @_selectedCarriage.LoaiToa.ToLowerInvariant()</h2>
+        <CarriageSeatMap Tiers="_seatTiers" />
+    </section>
+}
+
+@code {
+    private const string SeatMapAnchor = "so-do-cho";
+    private TripStations _stations = new([], []);
+    private IReadOnlyList<TripSummary> _trips = [];
+    private IReadOnlyList<CarriageSummary> _carriages = [];
+    private IReadOnlyList<SeatTier> _seatTiers = [];
+    private TripSummary? _selectedTrip;
+    private CarriageSummary? _selectedCarriage;
+
+    [SupplyParameterFromQuery]
+    private string? GaDi { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? GaDen { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Ngay { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Mac { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Chuyen { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Toa { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        DateOnly? departureDate = DateOnly.TryParseExact(Ngay, "yyyy-MM-dd", out var date) ? date : null;
+        _stations = await Schedule.GetStationsAsync();
+        _trips = await Schedule.SearchTripsAsync(
+            new TripSearch(GaDi, GaDen, departureDate, Mac, AnChuyenDaChay: departureDate is null));
+        _selectedTrip = _trips.FirstOrDefault(trip => trip.MaChuyenTau == Chuyen);
+        if (_selectedTrip is null)
+        {
+            return;
+        }
+
+        _carriages = await Schedule.GetCarriagesAsync(_selectedTrip.MaChuyenTau);
+        _selectedCarriage = _carriages.FirstOrDefault(carriage => carriage.MaToa == Toa);
+        if (_selectedCarriage is not null)
+        {
+            _seatTiers = await Schedule.GetSeatMapAsync(_selectedCarriage.MaToa);
+        }
+    }
+
+    private string LinkTo(string tripId, string? carriageId, string anchor) =>
+        Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["chuyen"] = tripId,
+            ["toa"] = carriageId
+        }) + "#" + anchor;
+}
