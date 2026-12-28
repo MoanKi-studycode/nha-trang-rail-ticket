@@ -3,6 +3,7 @@ using NhaTrangRailTicket.Application.DTOs;
 using NhaTrangRailTicket.Application.Services;
 using NhaTrangRailTicket.Domain.Enums;
 using NhaTrangRailTicket.IntegrationTests.Persistence;
+using NhaTrangRailTicket.IntegrationTests.Sales;
 using NhaTrangRailTicket.IntegrationTests.Seats;
 using static NhaTrangRailTicket.IntegrationTests.Seats.SeatTestContext;
 
@@ -35,6 +36,26 @@ public class TrainScheduleServiceTests
     }
 
     [SqlServerFact]
+    public async Task Departed_trips_are_marked_and_hidden_on_request()
+    {
+        await using var seats = await CreateAsync();
+        await seats.ScheduleDepartureAsync(new DateTime(2026, 1, 1, 15, 0, 0), "SE2");
+        await seats.ScheduleDepartureAsync(new DateTime(2026, 1, 1, 15, 1, 0), "SE4");
+        await seats.ScheduleDepartureAsync(new DateTime(2025, 12, 31, 23, 0, 0), "SNT2");
+        await using var scope = seats.Services.CreateAsyncScope();
+        var schedule = scope.ServiceProvider.GetRequiredService<TrainScheduleService>();
+
+        var allTrips = await schedule.SearchTripsAsync(new TripSearch());
+        var remainingTrips = await schedule.SearchTripsAsync(new TripSearch(AnChuyenDaChay: true));
+
+        Assert.Equal([("SNT2", true), ("SE2", true), ("SE4", false), ("SNT4", false)], allTrips.Select(trip => (trip.MaChuyenTau, trip.DaKhoiHanh)));
+        Assert.Equal(["SE4", "SNT4"], remainingTrips.Select(trip => trip.MaChuyenTau));
+        var stations = await schedule.GetStationsAsync();
+        Assert.Equal(["Nha Trang", "Sài Gòn"], stations.GaDi);
+        Assert.Equal(["Hà Nội", "Nha Trang"], stations.GaDen);
+    }
+
+    [SqlServerFact]
     public async Task Supervisor_can_read_schedule_but_accountant_and_anonymous_cannot()
     {
         foreach (var (role, allowed) in new (VaiTro?, bool)[] { (VaiTro.TrucBan, true), (VaiTro.KeToan, false), (null, false) })
@@ -50,6 +71,7 @@ public class TrainScheduleServiceTests
             }
 
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => schedule.SearchTripsAsync(new TripSearch()));
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => schedule.GetStationsAsync());
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => schedule.GetCarriagesAsync("SE2"));
             await Assert.ThrowsAsync<UnauthorizedAccessException>(() => schedule.GetSeatMapAsync(CarriageId));
         }

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Application.DTOs;
 using NhaTrangRailTicket.Domain.Enums;
+using NhaTrangRailTicket.Domain.Rules;
 
 namespace NhaTrangRailTicket.Application.Services;
 
@@ -15,8 +16,17 @@ public class TrainScheduleService(
         await RequireScheduleReaderAsync();
         await using var context = await contextFactory.CreateAsync(cancellationToken);
 
-        return await context.ChuyenTau
-            .Matching(search)
+        var vietnamTime = TimeProviderExtensions.ToVietnamTime(timeProvider.GetUtcNowInSeconds());
+        var matchingTrips = context.ChuyenTau.AsNoTracking().Matching(search);
+        if (search.AnChuyenDaChay)
+        {
+            var today = DateOnly.FromDateTime(vietnamTime);
+            matchingTrips = matchingTrips.Where(trip => trip.NgayKhoiHanh >= today);
+        }
+
+        var trips = await matchingTrips.ToListAsync(cancellationToken);
+
+        return [.. trips
             .Select(trip => new TripSummary(
                 trip.MaChuyenTau,
                 trip.MacTau,
@@ -24,8 +34,19 @@ public class TrainScheduleService(
                 trip.GaDen,
                 trip.NgayKhoiHanh,
                 trip.GioXuatPhat,
-                trip.TrangThaiChuyen))
-            .ToListAsync(cancellationToken);
+                trip.TrangThaiChuyen,
+                QuyTacChuyenTau.DaKhoiHanh(trip, vietnamTime)))
+            .Where(trip => !search.AnChuyenDaChay || !trip.DaKhoiHanh)];
+    }
+
+    public async Task<TripStations> GetStationsAsync(CancellationToken cancellationToken = default)
+    {
+        await RequireScheduleReaderAsync();
+        await using var context = await contextFactory.CreateAsync(cancellationToken);
+
+        return new TripStations(
+            await context.ChuyenTau.Select(trip => trip.GaDi).Distinct().Order().ToListAsync(cancellationToken),
+            await context.ChuyenTau.Select(trip => trip.GaDen).Distinct().Order().ToListAsync(cancellationToken));
     }
 
     public async Task<IReadOnlyList<CarriageSummary>> GetCarriagesAsync(string tripId, CancellationToken cancellationToken = default)

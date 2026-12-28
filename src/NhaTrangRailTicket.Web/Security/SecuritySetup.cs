@@ -29,6 +29,9 @@ public static class SecuritySetup
         services.AddAuthorizationBuilder()
             .AddPolicy(AuthorizationPolicies.RequireSeller, policy => policy.RequireRole(nameof(VaiTro.NhanVienBanVe)))
             .AddPolicy(AuthorizationPolicies.RequireAccountant, policy => policy.RequireRole(nameof(VaiTro.KeToan)))
+            .AddPolicy(
+                AuthorizationPolicies.RequireSellerOrSupervisor,
+                policy => policy.RequireRole(nameof(VaiTro.NhanVienBanVe), nameof(VaiTro.TrucBan)))
             .AddPolicy(AuthorizationPolicies.RequireSupervisor, policy => policy.RequireRole(nameof(VaiTro.TrucBan)));
         services.AddCascadingAuthenticationState();
         services.AddAntiforgery();

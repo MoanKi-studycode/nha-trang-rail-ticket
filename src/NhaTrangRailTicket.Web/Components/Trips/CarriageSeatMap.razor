@@ -1,0 +1,65 @@
+<p>@PriceSummary</p>
+
+<ul class="legend" aria-label="Chú thích">
+    @foreach (var status in Enum.GetValues<TrangThaiCho>())
+    {
+        <li><span class="swatch @CssClass(status)"></span>@Label(status)</li>
+    }
+</ul>
+
+@foreach (var tier in Tiers.Reverse())
+{
+    <div class="tier">
+        @if (Tiers.Count > 1)
+        {
+            <h3>Tầng @tier.ViTriTang.TrimStart('T')</h3>
+        }
+        <ul class="seats">
+            @foreach (var seat in tier.Seats)
+            {
+                <li class="seat @CssClass(seat.TrangThaiCho)" title="@Describe(seat)">
+                    <span aria-hidden="true">@seat.SoCho</span>
+                    <span class="visually-hidden">@Describe(seat)</span>
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SeatTier> Tiers { get; set; } = [];
+
+    private string PriceSummary
+    {
+        get
+        {
+            var prices = Tiers.SelectMany(tier => tier.Seats).Select(seat => seat.DonGiaGoc).Distinct().Order().ToArray();
+
+            return prices switch
+            {
+                [] => "Toa này chưa có chỗ nào.",
+                [var price] => $"Giá gốc {VietnameseFormat.Money(price)} mỗi chỗ.",
+                _ => $"Giá gốc từ {VietnameseFormat.Money(prices[0])} đến {VietnameseFormat.Money(prices[^1])} mỗi chỗ."
+            };
+        }
+    }
+
+    private static string Describe(SeatDetail seat) =>
+        $"Chỗ {seat.SoCho}, {Label(seat.TrangThaiCho).ToLowerInvariant()}, {VietnameseFormat.Money(seat.DonGiaGoc)}";
+
+    private static string Label(TrangThaiCho status) => status switch
+    {
+        TrangThaiCho.Trong => "Trống",
+        TrangThaiCho.GiuTam => "Giữ tạm",
+        TrangThaiCho.DaBan => "Đã bán",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
+    private static string CssClass(TrangThaiCho status) => status switch
+    {
+        TrangThaiCho.Trong => "seat-free",
+        TrangThaiCho.GiuTam => "seat-held",
+        _ => "seat-sold"
+    };
+}
