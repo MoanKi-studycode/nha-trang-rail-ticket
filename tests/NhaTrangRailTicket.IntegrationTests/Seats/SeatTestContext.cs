@@ -26,11 +26,7 @@ public sealed class SeatTestContext : IAsyncDisposable
         _database = database;
         Clock = clock;
         Employee = new SignedInEmployee(signedInRole);
-        var services = new ServiceCollection()
-            .AddRailTicketServices(database, Clock)
-            .AddSingleton<ICurrentEmployeeAccessor>(Employee);
-        configureServices?.Invoke(services);
-        Services = services.BuildServiceProvider();
+        Services = CreateServicesFor(Employee, configureServices);
     }
 
     public AdjustableTimeProvider Clock { get; }
@@ -50,6 +46,16 @@ public sealed class SeatTestContext : IAsyncDisposable
         var clock = new AdjustableTimeProvider();
         await DemoDataSeeder.SeedAsync(context, clock);
         return new SeatTestContext(database, clock, signedInRole, configureServices);
+    }
+
+    public ServiceProvider CreateServicesFor(SignedInEmployee employee, Action<IServiceCollection>? configureServices = null)
+    {
+        var services = new ServiceCollection()
+            .AddRailTicketServices(_database, Clock)
+            .AddSingleton<ICurrentEmployeeAccessor>(employee);
+        configureServices?.Invoke(services);
+
+        return services.BuildServiceProvider();
     }
 
     public AppDbContext CreateDbContext() => _database.CreateContext();
