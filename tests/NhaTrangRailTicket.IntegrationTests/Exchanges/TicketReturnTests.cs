@@ -114,6 +114,26 @@ public class TicketReturnTests
     }
 
     [SqlServerFact]
+    public async Task Submission_closes_at_vietnam_departure_time_but_earlier_requests_can_still_be_approved()
+    {
+        await using var seats = await CreateAsync();
+        await seats.OpenShiftAsync();
+        await seats.ScheduleDepartureAsync(new DateOnly(2026, 1, 1), new TimeOnly(15, 5));
+        var returnedInTime = await seats.SellTicketAsync(1);
+        var tooLate = await seats.SellTicketAsync(2);
+        var newTicket = await seats.IssueHeldTicketAsync(3);
+        seats.Clock.Advance(TimeSpan.FromSeconds(299));
+        var summary = await seats.SubmitAsync(returnedInTime);
+
+        seats.Clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.Equal(BusinessError.TripAlreadyDeparted, await CatchBusinessErrorAsync(() => seats.SubmitAsync(tooLate)));
+        Assert.Equal(BusinessError.TripAlreadyDeparted, await CatchBusinessErrorAsync(() => seats.SubmitAsync(tooLate, newTicketId: newTicket)));
+        await seats.ApproveAsync(summary.MaBienBan);
+        Assert.Equal(TrangThaiVe.DaHuy, (await seats.ReadTicketAsync(returnedInTime)).TrangThaiVe);
+    }
+
+    [SqlServerFact]
     public async Task Submission_requires_seller_open_shift_printed_ticket_and_valid_rate()
     {
         await using var seats = await CreateAsync();

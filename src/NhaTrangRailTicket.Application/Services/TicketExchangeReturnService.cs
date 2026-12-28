@@ -30,6 +30,7 @@ public class TicketExchangeReturnService(
         var locked = await LockedTickets.LoadAsync(context, [request.MaVe, request.MaVeMoi], cancellationToken);
         var now = timeProvider.GetUtcNowInSeconds();
         var oldTicket = await RequireEligibleTicketAsync(context, locked, request.MaVe, cancellationToken);
+        await EnsureTripHasNotDepartedAsync(context, oldTicket, now, cancellationToken);
         var newTicket = request.MaVeMoi is null
             ? null
             : await RequireHeldNewTicketAsync(context, locked, request.MaVeMoi, employee.MaNhanVien, now, cancellationToken);
@@ -132,6 +133,19 @@ public class TicketExchangeReturnService(
         return ticket is not null && QuyTacBienBan.CoTheLap(ticket.TrangThaiVe, hasRecord)
             ? ticket
             : throw new BusinessRuleException(BusinessError.TicketNotExchangeable, "Chỉ lập được một biên bản cho vé đã in và chưa có biên bản nào.");
+    }
+
+    private static async Task EnsureTripHasNotDepartedAsync(
+        IAppDbContext context,
+        VeTau ticket,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        var trip = await context.ChuyenTau.SingleAsync(candidate => candidate.MaChuyenTau == ticket.MaChuyenTau, cancellationToken);
+        if (QuyTacChuyenTau.DaKhoiHanh(trip, TimeProviderExtensions.ToVietnamTime(now)))
+        {
+            throw new BusinessRuleException(BusinessError.TripAlreadyDeparted, "Tàu đã khởi hành nên không đổi hoặc trả vé này được nữa.");
+        }
     }
 
     private static async Task<VeTau> RequireHeldNewTicketAsync(

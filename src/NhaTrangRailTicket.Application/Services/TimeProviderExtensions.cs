@@ -11,5 +11,7 @@ internal static class TimeProviderExtensions
     }
 
     public static DateOnly GetVietnamToday(this TimeProvider timeProvider) =>
-        DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime.Add(VietnamUtcOffset));
+        DateOnly.FromDateTime(ToVietnamTime(timeProvider.GetUtcNow().UtcDateTime));
+
+    public static DateTime ToVietnamTime(DateTime utcTime) => utcTime.Add(VietnamUtcOffset);
 }

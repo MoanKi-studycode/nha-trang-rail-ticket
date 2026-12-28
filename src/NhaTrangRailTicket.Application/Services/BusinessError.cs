@@ -15,5 +15,6 @@ public enum BusinessError
     NewTicketNotUsable,
     ExchangeReturnNotPending,
     ExchangePaymentNotConfirmed,
-    NotEnoughCash
+    NotEnoughCash,
+    TripAlreadyDeparted
 }

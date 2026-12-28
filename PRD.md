@@ -103,6 +103,10 @@
 - Không còn biên bản `Chờ duyệt` do NV của ca lập, không còn vé `Giữ tạm` của NV đó, và mọi giao dịch trong ca đã `Đã khớp`.
 - Duyệt biên bản, thanh toán và chốt ca phải khóa cùng dòng `CATRUC` để không chen vào nhau.
 
+**BR-APP-06: Hạn đổi/trả vé**
+- Không lập được biên bản đổi/trả từ đúng giờ khởi hành của chuyến ghi trên vé cũ (`NgayKhoiHanh` + `GioXuatPhat`, giờ Việt Nam).
+- Hạn tính theo lúc lập biên bản (`ThoiGianYeuCau`): biên bản lập trước giờ chạy vẫn được duyệt sau đó.
+
 ## 5. Yêu cầu phi chức năng (NFR)
 
 - **Triển khai:** Chạy toàn bộ (`app` + `sqlserver`) bằng **1 lệnh** `docker compose up --build`.

@@ -42,7 +42,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
   - Bảng `NHATKY_HETHONG` (`AuditLog`).
   - Filtered Unique Index `UX_VETAU_ActiveSeat` trên `VETAU(MaChuyenTau, MaCho) WHERE TrangThaiVe IN (N'Giữ tạm', N'Đã in')`.
 - **Quy tắc bắt buộc:** `BR-ASIS-01` (định danh hành khách), `BR-ASIS-02` (chống bán trùng ghế), `BR-ASIS-03` (snapshot giá bất biến), `BR-ASIS-04` (tối đa 1 biên bản đổi/trả cho mỗi vé), `BR-ASIS-05` (khóa giao dịch khi chốt ca).
-- **Quy tắc bổ sung đã chốt:** `BR-APP-01` đến `BR-APP-05` trong `PRD.md` (POS, hoàn tiền, đổi vé, từ chối biên bản, điều kiện chốt ca).
+- **Quy tắc bổ sung đã chốt:** `BR-APP-01` đến `BR-APP-06` trong `PRD.md` (POS, hoàn tiền, đổi vé, từ chối biên bản, điều kiện chốt ca, hạn đổi/trả vé).
 
 ### Luồng nghiệp vụ xuyên tầng (cần nắm trước khi sửa giữ chỗ, thanh toán, đổi trả hoặc ca)
 
