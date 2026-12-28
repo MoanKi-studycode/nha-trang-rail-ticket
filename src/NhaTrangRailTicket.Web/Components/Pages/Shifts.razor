@@ -1,0 +1,142 @@
+@page "/shifts"
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSellerOrAccountant)]
+@rendermode InteractiveServer
+@inherits ServerActionComponent
+@inject ShiftService ShiftService
+@inject ICurrentEmployeeAccessor CurrentEmployee
+@inject NavigationManager Navigation
+
+<PageTitle>Ca trực – Ga Nha Trang</PageTitle>
+
+<h1>Ca trực</h1>
+
+<ErrorNotice Message="@ErrorMessage" />
+
+@if (RecentShifts is not null)
+{
+    @if (IsSeller && !RecentShifts.Any(IsOpen))
+    {
+        <form class="open-shift" @onsubmit="OpenShiftAsync">
+            <label>
+                Tên ca
+                <input @bind="_shiftName" maxlength="30" placeholder="Ca sáng" />
+            </label>
+            <button type="submit" class="button-primary" disabled="@IsBusy">Mở ca</button>
+            <p>Phải mở ca trước khi thu tiền bán vé hoặc lập biên bản đổi, trả vé.</p>
+        </form>
+    }
+
+    @if (RecentShifts.Count == 0)
+    {
+        <p class="notice">Chưa có ca trực nào.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Ca</th>
+                        <th scope="col">Nhân viên bán vé</th>
+                        <th scope="col">Thời gian</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">Xem ca</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var shift in RecentShifts)
+                    {
+                        var isSelected = shift.MaCaTruc == Report?.MaCaTruc;
+                        <tr @key="shift.MaCaTruc" class="@(isSelected ? "selected" : null)">
+                            <th scope="row">@shift.TenCa, @VietnameseFormat.Date(shift.NgayTruc)</th>
+                            <td>@shift.TenNhanVienBanVe</td>
+                            <td>@DescribePeriod(shift)</td>
+                            <td>@VietnameseLabels.For(shift.TrangThaiChotCa)</td>
+                            <td class="row-action">
+                                <a href="@($"/shifts?ca={Uri.EscapeDataString(shift.MaCaTruc)}")" aria-current="@(isSelected ? "true" : null)">
+                                    @(isSelected ? "Đang xem" : "Xem số liệu")
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (RecentShifts.Count == ShiftService.MaxListedShifts)
+        {
+            <p>Chỉ hiện @ShiftService.MaxListedShifts ca, ưu tiên ca đang mở rồi tới ca gần nhất.</p>
+        }
+    }
+}
+
+@if (Report is not null)
+{
+    <ShiftReportPanel @key="Report.MaCaTruc" Report="Report" CanSettle="!IsSeller" OnChanged="ReloadAsync" />
+}
+
+@code {
+    private string _shiftName = string.Empty;
+    private string? _requestedShiftId;
+    private string? _shownShiftId;
+    private bool _hasLoaded;
+
+    [PersistentState]
+    public IReadOnlyList<ShiftSummary>? RecentShifts { get; set; }
+
+    [PersistentState]
+    public ShiftReport? Report { get; set; }
+
+    [PersistentState]
+    public bool IsSeller { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Ca { get; set; }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_hasLoaded && _requestedShiftId == Ca)
+        {
+            return;
+        }
+
+        var isRestoredFromPrerender = !_hasLoaded && RecentShifts is not null;
+        _hasLoaded = true;
+        _requestedShiftId = Ca;
+        _shownShiftId = isRestoredFromPrerender ? Report?.MaCaTruc : Ca;
+        if (!isRestoredFromPrerender)
+        {
+            await RunAsync(ReloadAsync);
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        IsSeller = (await CurrentEmployee.GetAsync())?.VaiTro == VaiTro.NhanVienBanVe;
+        var shifts = await ShiftService.GetRecentAsync();
+        _shownShiftId ??= shifts.FirstOrDefault(IsOpen)?.MaCaTruc;
+        Report = _shownShiftId is null ? null : await ShiftService.GetReportAsync(_shownShiftId);
+        RecentShifts = shifts;
+    }
+
+    private Task OpenShiftAsync() => RunAsync(async () =>
+    {
+        var shiftId = await ShiftService.OpenAsync(new OpenShiftRequest(_shiftName));
+        _shiftName = string.Empty;
+        if (Ca is null)
+        {
+            _shownShiftId = shiftId;
+            await ReloadAsync();
+        }
+        else
+        {
+            Navigation.NavigateTo($"/shifts?ca={Uri.EscapeDataString(shiftId)}");
+        }
+    });
+
+    private static bool IsOpen(ShiftSummary shift) => shift.TrangThaiChotCa == TrangThaiChotCa.DangMo;
+
+    private static string DescribePeriod(ShiftSummary shift) =>
+        shift.GioKetThuc is { } end
+            ? $"{VietnameseFormat.LocalTime(shift.GioBatDau)} đến {VietnameseFormat.LocalTime(end)}"
+            : $"Từ {VietnameseFormat.LocalTime(shift.GioBatDau)}";
+}

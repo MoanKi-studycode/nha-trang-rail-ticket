@@ -1,6 +1,6 @@
 namespace NhaTrangRailTicket.Application.Services;
 
-internal static class TimeProviderExtensions
+public static class TimeProviderExtensions
 {
     private static readonly TimeSpan VietnamUtcOffset = TimeSpan.FromHours(7);
 

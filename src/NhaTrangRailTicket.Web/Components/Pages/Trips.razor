@@ -46,7 +46,7 @@
 }
 else
 {
-    <div class="trip-table">
+    <div class="table-scroll">
         <table>
             <thead>
                 <tr>
@@ -66,7 +66,7 @@ else
                         <td>@trip.GaDi đến @trip.GaDen</td>
                         <td><strong>@VietnameseFormat.Time(trip.GioXuatPhat)</strong> ngày @VietnameseFormat.Date(trip.NgayKhoiHanh)</td>
                         <td>@(trip.DaKhoiHanh ? "Đã khởi hành" : trip.TrangThaiChuyen)</td>
-                        <td>
+                        <td class="row-action">
                             <a href="@LinkTo(trip.MaChuyenTau, null, "doan-tau")" aria-current="@(isSelected ? "true" : null)">
                                 @(isSelected ? "Đang chọn" : "Chọn toa")
                             </a>

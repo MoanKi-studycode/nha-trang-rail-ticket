@@ -1,0 +1,174 @@
+@inherits ServerActionComponent
+@inject ShiftService ShiftService
+
+<section aria-label="Số liệu ca trực">
+    <h2>@Report.TenCa, @VietnameseFormat.Date(Report.NgayTruc), @Report.TenNhanVienBanVe</h2>
+
+    <div class="settlement">
+        <table>
+            <caption>Tiền thu theo phương thức</caption>
+            <tbody>
+                <tr><th scope="row">Tiền mặt</th><td>@VietnameseFormat.Money(Report.Totals.TienMat)</td></tr>
+                <tr><th scope="row">Chuyển khoản QR</th><td>@VietnameseFormat.Money(Report.Totals.ChuyenKhoan)</td></tr>
+                <tr><th scope="row">POS</th><td>@VietnameseFormat.Money(Report.Totals.Pos)</td></tr>
+                <tr class="total"><th scope="row">Tổng thu</th><td>@VietnameseFormat.Money(Report.Totals.TongThu)</td></tr>
+            </tbody>
+        </table>
+        <table>
+            <caption>Tiền mặt phải bàn giao</caption>
+            <tbody>
+                <tr><th scope="row">Tiền mặt đã thu</th><td>@VietnameseFormat.Money(Report.Totals.TienMat)</td></tr>
+                <tr><th scope="row">Đã hoàn cho khách</th><td>@VietnameseFormat.Money(Report.Totals.TienHoan)</td></tr>
+                <tr class="total"><th scope="row">Còn phải bàn giao</th><td>@VietnameseFormat.Money(Report.Totals.TienMatBanGiao)</td></tr>
+                <tr><th scope="row">Số vé hỏng</th><td>@Report.Totals.SoLuongVeHong</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    @if (Report.TrangThaiChotCa == TrangThaiChotCa.DaChotBanGiao)
+    {
+        <p class="notice">@Report.TenNhanVienKeToan đã nhận bàn giao và chốt ca lúc @VietnameseFormat.LocalTime(Report.GioKetThuc!.Value).</p>
+    }
+
+    <h3>Giao dịch trong ca</h3>
+    @if (Report.Payments.Count == 0)
+    {
+        <p class="notice">Ca này chưa có giao dịch nào.</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        @if (IsSettling)
+                        {
+                            <th scope="col">
+                                <input type="checkbox"
+                                       aria-label="Chọn mọi giao dịch chưa đối soát"
+                                       disabled="@(UnreconciledIds.Count == 0)"
+                                       checked="@(UnreconciledIds.Count > 0 && _selectedIds.Count == UnreconciledIds.Count)"
+                                       @onchange="SelectAll" />
+                            </th>
+                        }
+                        <th scope="col">Thời gian</th>
+                        <th scope="col">Phương thức</th>
+                        <th scope="col">Mã tham chiếu</th>
+                        <th scope="col" class="amount">Số tiền</th>
+                        <th scope="col">Đối soát</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in Report.Payments)
+                    {
+                        <tr @key="payment.MaGiaoDich">
+                            @if (IsSettling)
+                            {
+                                <td>
+                                    @if (payment.TrangThaiDoiSoat == TrangThaiDoiSoat.ChuaDoiSoat)
+                                    {
+                                        <input type="checkbox"
+                                               aria-label="@($"Chọn giao dịch {payment.MaGiaoDich}")"
+                                               checked="@_selectedIds.Contains(payment.MaGiaoDich)"
+                                               @onchange="change => Select(payment.MaGiaoDich, change.Value is true)" />
+                                    }
+                                </td>
+                            }
+                            <td>@VietnameseFormat.LocalTime(payment.ThoiGianGiaoDich)</td>
+                            <td>@VietnameseLabels.For(payment.PhuongThucTT)</td>
+                            <td>@(payment.MaThamChieuNH ?? payment.MaGiaoDich)</td>
+                            <td class="amount">@VietnameseFormat.Money(payment.SoTienThanhToan)</td>
+                            <td>@VietnameseLabels.For(payment.TrangThaiDoiSoat)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <ErrorNotice Message="@ErrorMessage" />
+
+    @if (IsSettling)
+    {
+        <div class="actions">
+            <button type="button" class="button-primary" disabled="@(IsBusy || _selectedIds.Count == 0)" @onclick="ReconcileAsync">
+                @(_selectedIds.Count == 0 ? "Chọn giao dịch để đối soát" : $"Đánh dấu {_selectedIds.Count} giao dịch đã khớp")
+            </button>
+            <button type="button" class="button-plain" disabled="@IsBusy" @onclick="() => RunAsync(OnChanged.InvokeAsync)">Cập nhật số liệu</button>
+            @if (!_isConfirmingClose)
+            {
+                <button type="button" class="button-plain" disabled="@IsBusy" @onclick="() => _isConfirmingClose = true">Chốt ca</button>
+            }
+        </div>
+        @if (_isConfirmingClose)
+        {
+            <div class="notice" role="group" aria-label="Xác nhận chốt ca">
+                <p>
+                    Bạn đã nhận đủ <strong>@VietnameseFormat.Money(Report.Totals.TienMatBanGiao)</strong> tiền mặt từ @Report.TenNhanVienBanVe?
+                    Sau khi chốt, không sửa được giao dịch của ca này nữa.
+                </p>
+                <div class="actions">
+                    <button type="button" class="button-primary" disabled="@IsBusy" @onclick="CloseAsync">Đã nhận đủ, chốt ca</button>
+                    <button type="button" class="button-plain" disabled="@IsBusy" @onclick="() => _isConfirmingClose = false">Chưa chốt</button>
+                </div>
+            </div>
+        }
+    }
+</section>
+
+@code {
+    private readonly HashSet<string> _selectedIds = [];
+    private bool _isConfirmingClose;
+
+    [Parameter, EditorRequired]
+    public ShiftReport Report { get; set; } = null!;
+
+    [Parameter]
+    public bool CanSettle { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool IsSettling => CanSettle && Report.TrangThaiChotCa == TrangThaiChotCa.DangMo;
+
+    private List<string> UnreconciledIds =>
+        [.. Report.Payments
+            .Where(payment => payment.TrangThaiDoiSoat == TrangThaiDoiSoat.ChuaDoiSoat)
+            .Select(payment => payment.MaGiaoDich)];
+
+    protected override void OnParametersSet() => _selectedIds.IntersectWith(UnreconciledIds);
+
+    private void Select(string paymentId, bool isSelected)
+    {
+        if (isSelected)
+        {
+            _selectedIds.Add(paymentId);
+        }
+        else
+        {
+            _selectedIds.Remove(paymentId);
+        }
+    }
+
+    private void SelectAll(ChangeEventArgs change)
+    {
+        _selectedIds.Clear();
+        if (change.Value is true)
+        {
+            _selectedIds.UnionWith(UnreconciledIds);
+        }
+    }
+
+    private Task ReconcileAsync() => RunAsync(async () =>
+    {
+        await ShiftService.ReconcileAsync(Report.MaCaTruc, _selectedIds);
+        await OnChanged.InvokeAsync();
+    });
+
+    private Task CloseAsync() => RunAsync(async () =>
+    {
+        _isConfirmingClose = false;
+        await ShiftService.CloseAsync(Report.MaCaTruc);
+        await OnChanged.InvokeAsync();
+    });
+}

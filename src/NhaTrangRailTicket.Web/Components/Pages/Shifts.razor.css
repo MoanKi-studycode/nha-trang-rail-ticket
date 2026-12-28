@@ -1,0 +1,12 @@
+.open-shift {
+    align-items: end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.open-shift p {
+    flex-basis: 100%;
+    margin: 0;
+}

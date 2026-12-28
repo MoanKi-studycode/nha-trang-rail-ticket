@@ -106,6 +106,7 @@ public class ShiftServiceTests
 
         var nextShiftId = await OpenAsync(seats);
         Assert.Equal(new ShiftTotals(0, 0, 0, 0, 0), (await GetReportAsync(seats, nextShiftId)).Totals);
+        Assert.Equal([nextShiftId, closedShiftId], await ListShiftIdsAsync(seats));
         await seats.PayAsync(heldTickets);
 
         Assert.Equal(250_000m, (await GetReportAsync(seats, nextShiftId)).Totals.TienMat);
@@ -147,14 +148,17 @@ public class ShiftServiceTests
 
         seats.Employee.EmployeeId = "NV-KHAC";
         Assert.Equal(BusinessError.ShiftNotFound, await CatchBusinessErrorAsync(() => GetReportAsync(seats, shiftId)));
+        Assert.Empty(await ListShiftIdsAsync(seats));
 
         seats.Employee.SignInAsAccountant();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => OpenAsync(seats));
         Assert.Equal(shiftId, (await GetReportAsync(seats, shiftId)).MaCaTruc);
+        Assert.Equal([shiftId], await ListShiftIdsAsync(seats));
         Assert.Equal(BusinessError.PaymentNotInShift, await CatchBusinessErrorAsync(() => ReconcileAsync(seats, shiftId, "GD-KHONG-CO")));
 
         seats.Employee.SignInAsSupervisor();
         await Assert.ThrowsAsync<UnauthorizedAccessException>(() => GetReportAsync(seats, shiftId));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(() => ListShiftIdsAsync(seats));
     }
 
     private static Task<string> OpenAsync(SeatTestContext seats, string name = "Ca chiều") =>
@@ -162,6 +166,9 @@ public class ShiftServiceTests
 
     private static Task<ShiftReport> GetReportAsync(SeatTestContext seats, string shiftId) =>
         seats.UseAsync((ShiftService service) => service.GetReportAsync(shiftId));
+
+    private static async Task<IEnumerable<string>> ListShiftIdsAsync(SeatTestContext seats) =>
+        (await seats.UseAsync((ShiftService service) => service.GetRecentAsync())).Select(shift => shift.MaCaTruc);
 
     private static Task<ShiftReport> CloseAsync(SeatTestContext seats, string shiftId)
     {
