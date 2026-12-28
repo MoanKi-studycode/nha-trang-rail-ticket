@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = AuthorizationPolicies.RequireSellerOrSupervisor)]
 @inject TrainScheduleService Schedule
 @inject NavigationManager Navigation
+@inject ICurrentEmployeeAccessor CurrentEmployee
 
 <PageTitle>Chuyến tàu – Ga Nha Trang</PageTitle>
 
@@ -88,20 +89,25 @@ else
     </section>
 }
 
-@if (_selectedCarriage is not null)
+@if (_selectedTrip is { DaKhoiHanh: true })
 {
-    <section id="@SeatMapAnchor" aria-label="Sơ đồ chỗ">
-        <h2>Toa @_selectedCarriage.SoToa, @_selectedCarriage.LoaiToa.ToLowerInvariant()</h2>
-        <CarriageSeatMap Tiers="_seatTiers" />
-    </section>
+    <p class="notice">Tàu đã khởi hành nên chỉ xem được sơ đồ chỗ, không bán vé được nữa.</p>
 }
+
+<div id="@(_selectedCarriage is null ? null : SeatMapAnchor)">
+    <SeatDesk @rendermode="InteractiveServer"
+              CarriageId="@_selectedCarriage?.MaToa"
+              CarriageLabel="@CarriageLabel"
+              TripLabel="@TripLabel"
+              CanSell="@(_isSeller && _selectedTrip is { DaKhoiHanh: false })" />
+</div>
 
 @code {
     private const string SeatMapAnchor = "so-do-cho";
     private TripStations _stations = new([], []);
     private IReadOnlyList<TripSummary> _trips = [];
     private IReadOnlyList<CarriageSummary> _carriages = [];
-    private IReadOnlyList<SeatTier> _seatTiers = [];
+    private bool _isSeller;
     private TripSummary? _selectedTrip;
     private CarriageSummary? _selectedCarriage;
 
@@ -123,8 +129,17 @@ else
     [SupplyParameterFromQuery]
     private string? Toa { get; set; }
 
+    private string CarriageLabel =>
+        _selectedCarriage is null ? string.Empty : $"Toa {_selectedCarriage.SoToa}, {_selectedCarriage.LoaiToa.ToLowerInvariant()}";
+
+    private string TripLabel =>
+        _selectedTrip is null
+            ? string.Empty
+            : $"Tàu {_selectedTrip.MacTau}, {VietnameseFormat.Time(_selectedTrip.GioXuatPhat)} ngày {VietnameseFormat.Date(_selectedTrip.NgayKhoiHanh)}";
+
     protected override async Task OnInitializedAsync()
     {
+        _isSeller = (await CurrentEmployee.GetAsync())?.VaiTro == VaiTro.NhanVienBanVe;
         DateOnly? departureDate = DateOnly.TryParseExact(Ngay, "yyyy-MM-dd", out var date) ? date : null;
         _stations = await Schedule.GetStationsAsync();
         _trips = await Schedule.SearchTripsAsync(
@@ -137,10 +152,6 @@ else
 
         _carriages = await Schedule.GetCarriagesAsync(_selectedTrip.MaChuyenTau);
         _selectedCarriage = _carriages.FirstOrDefault(carriage => carriage.MaToa == Toa);
-        if (_selectedCarriage is not null)
-        {
-            _seatTiers = await Schedule.GetSeatMapAsync(_selectedCarriage.MaToa);
-        }
     }
 
     private string LinkTo(string tripId, string? carriageId, string anchor) =>

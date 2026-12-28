@@ -1,0 +1,24 @@
+section {
+    margin-top: 2.5rem;
+}
+
+.reserved-seats {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.reserved-seats li {
+    background: var(--paper);
+    border-left: 4px solid var(--signal-amber);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-bottom: 0.5rem;
+    padding: 0.75rem 1rem;
+}
+
+.reserved-seats li > :last-child {
+    font-variant-numeric: tabular-nums;
+    margin-left: auto;
+}

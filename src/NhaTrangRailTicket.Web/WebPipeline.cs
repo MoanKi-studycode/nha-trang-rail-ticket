@@ -1,4 +1,5 @@
 using NhaTrangRailTicket.Web.Components;
+using NhaTrangRailTicket.Web.Components.Trips;
 using NhaTrangRailTicket.Web.Security;
 
 namespace NhaTrangRailTicket.Web;
@@ -9,6 +10,7 @@ public static class WebPipeline
     {
         services.AddRazorComponents().AddInteractiveServerComponents();
         services.AddHealthChecks();
+        services.AddScoped<ReservedSeatStore>();
 
         return services.AddRailTicketSecurity();
     }

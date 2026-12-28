@@ -38,11 +38,20 @@ h3 {
 }
 
 .seat {
+    align-content: center;
     display: grid;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    height: 2.75rem;
-    place-items: center;
+    height: 3rem;
+    justify-items: center;
+    line-height: 1.15;
+    padding: 0;
+    width: 100%;
+}
+
+.seat ::deep .countdown {
+    font-size: 0.8125rem;
+    font-weight: 400;
 }
 
 .seat,
@@ -61,6 +70,22 @@ h3 {
     background: var(--signal-amber);
     border-color: var(--signal-amber);
     color: var(--ink);
+}
+
+.seat-own {
+    outline: 3px solid var(--sea);
+    outline-offset: 1px;
+}
+
+.seat-selected {
+    background: var(--sea);
+    border-color: var(--sea);
+    color: var(--paper);
+}
+
+button.seat-free:hover {
+    background: var(--signal-green);
+    color: var(--paper);
 }
 
 .seat-sold {

@@ -31,6 +31,7 @@ public partial class TripsPageTests
         Assert.Equal(["3", "2", "1"], TierHeading().Matches(seatPage).Select(match => match.Groups[1].Value));
         Assert.Equal(42, SeatItem().Count(seatPage));
         Assert.Contains("Giá gốc 380.000 đ mỗi chỗ.", seatPage);
+        Assert.Equal(42, SelectableSeat().Count(seatPage));
     }
 
     [SqlServerFact]
@@ -42,6 +43,9 @@ public partial class TripsPageTests
         Assert.Equal(4, TrainCodes(await supervisor.GetStringAsync("/trips?ngay=hom-nay&chuyen=KHONG-CO&toa=SE2-01")).Length);
         Assert.Contains("Không có chuyến nào khớp", await ReadTextAsync(await supervisor.GetAsync("/trips?mac=ZZ")));
         Assert.DoesNotContain("id=\"so-do-cho\"", await supervisor.GetStringAsync("/trips?chuyen=SE2&toa=SE4-01"));
+        var viewOnlyMap = await supervisor.GetStringAsync("/trips?chuyen=SE2&toa=SE2-03");
+        Assert.Equal(42, SeatItem().Count(viewOnlyMap));
+        Assert.Equal(0, SelectableSeat().Count(viewOnlyMap));
 
         using var accountant = await site.SignInAsync(VaiTro.KeToan);
         var refused = await accountant.GetAsync("/trips");
@@ -66,6 +70,9 @@ public partial class TripsPageTests
     [GeneratedRegex("<h3[^>]*>Tầng ([0-9])</h3>")]
     private static partial Regex TierHeading();
 
-    [GeneratedRegex("<li class=\"seat ")]
+    [GeneratedRegex("class=\"seat ")]
     private static partial Regex SeatItem();
+
+    [GeneratedRegex("<button type=\"button\" class=\"seat ")]
+    private static partial Regex SelectableSeat();
 }

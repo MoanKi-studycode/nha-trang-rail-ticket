@@ -1,3 +1,10 @@
+@inherits ServerActionComponent
+@implements IDisposable
+@inject TrainScheduleService Schedule
+@inject SeatReservationService Reservations
+@inject SeatStateNotifier Notifier
+@inject TimeProvider Clock
+
 <p>@PriceSummary</p>
 
 <ul class="legend" aria-label="Chú thích">
@@ -5,36 +12,91 @@
     {
         <li><span class="swatch @CssClass(status)"></span>@Label(status)</li>
     }
+    @if (CanHold)
+    {
+        <li><span class="swatch seat-selected"></span>Đang chọn</li>
+    }
 </ul>
 
-@foreach (var tier in Tiers.Reverse())
+@foreach (var tier in (Tiers ?? []).Reverse())
 {
-    <div class="tier">
-        @if (Tiers.Count > 1)
+    <div class="tier" @key="tier.ViTriTang">
+        @if (Tiers!.Count > 1)
         {
             <h3>Tầng @tier.ViTriTang.TrimStart('T')</h3>
         }
         <ul class="seats">
-            @foreach (var seat in tier.Seats)
+            @foreach (var seat in tier.Seats.Select(ApplyLatestState))
             {
-                <li class="seat @CssClass(seat.TrangThaiCho)" title="@Describe(seat)">
-                    <span aria-hidden="true">@seat.SoCho</span>
-                    <span class="visually-hidden">@Describe(seat)</span>
+                <li @key="seat.MaCho">
+                    @if (CanHold && seat.TrangThaiCho == TrangThaiCho.Trong)
+                    {
+                        var isSelected = _selectedIds.Contains(seat.MaCho);
+                        <button type="button"
+                                class="seat @(isSelected ? "seat-selected" : CssClass(seat.TrangThaiCho))"
+                                aria-pressed="@(isSelected ? "true" : "false")"
+                                aria-label="@Describe(seat)"
+                                title="@Describe(seat)"
+                                disabled="@IsBusy"
+                                @onclick="() => Toggle(seat.MaCho)">
+                            @seat.SoCho
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="seat @CssClass(seat.TrangThaiCho) @(OwnSeatIds.Contains(seat.MaCho) ? "seat-own" : null)"
+                              title="@Describe(seat)">
+                            <span class="visually-hidden">@Describe(seat)</span>
+                            <span aria-hidden="true">@seat.SoCho</span>
+                            @if (seat is { TrangThaiCho: TrangThaiCho.GiuTam, GiuTamHetHan: { } expiresAt })
+                            {
+                                <Countdown ExpiresAtUtc="expiresAt" OnExpired="StateHasChanged" />
+                            }
+                        </span>
+                    }
                 </li>
             }
         </ul>
     </div>
 }
 
+<ErrorNotice Message="@ErrorMessage" />
+
+@if (CanHold)
+{
+    <button type="button" class="button-primary" disabled="@(IsBusy || _selectedIds.Count == 0)" @onclick="HoldAsync">
+        @(_selectedIds.Count == 0 ? "Chọn chỗ để giữ" : $"Giữ {_selectedIds.Count} chỗ trong 10 phút")
+    </button>
+}
+
 @code {
+    private readonly HashSet<string> _selectedIds = [];
+    private readonly Dictionary<string, SeatState> _latestStates = [];
+    private IDisposable? _subscription;
+    private string? _shownCarriageId;
+
+    [PersistentState]
+    public IReadOnlyList<SeatTier>? Tiers { get; set; }
+
     [Parameter, EditorRequired]
-    public IReadOnlyList<SeatTier> Tiers { get; set; } = [];
+    public string CarriageId { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool CanHold { get; set; }
+
+    [Parameter]
+    public IReadOnlyCollection<string> OwnSeatIds { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IReadOnlyList<(SeatDetail Seat, HeldSeat Hold)>> OnHeld { get; set; }
+
+    private IEnumerable<SeatDetail> Seats => (Tiers ?? []).SelectMany(tier => tier.Seats).Select(ApplyLatestState);
 
     private string PriceSummary
     {
         get
         {
-            var prices = Tiers.SelectMany(tier => tier.Seats).Select(seat => seat.DonGiaGoc).Distinct().Order().ToArray();
+            var prices = Seats.Select(seat => seat.DonGiaGoc).Distinct().Order().ToArray();
 
             return prices switch
             {
@@ -44,6 +106,83 @@
             };
         }
     }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shownCarriageId == CarriageId)
+        {
+            return;
+        }
+
+        _shownCarriageId = CarriageId;
+        _selectedIds.Clear();
+        _latestStates.Clear();
+        ErrorMessage = null;
+        if (RendererInfo.IsInteractive)
+        {
+            _subscription?.Dispose();
+            _subscription = Notifier.Subscribe(CarriageId, state => InvokeAsync(() => ShowChange(state)));
+        }
+
+        var requestedId = CarriageId;
+        var tiers = await Schedule.GetSeatMapAsync(requestedId);
+        if (requestedId == CarriageId)
+        {
+            Tiers = tiers;
+        }
+    }
+
+    private void ShowChange(SeatState state)
+    {
+        if (state.MaToa != CarriageId)
+        {
+            return;
+        }
+
+        _latestStates[state.MaCho] = state;
+        if (state.TrangThaiCho != TrangThaiCho.Trong)
+        {
+            _selectedIds.Remove(state.MaCho);
+        }
+
+        StateHasChanged();
+    }
+
+    private SeatDetail ApplyLatestState(SeatDetail seat)
+    {
+        if (_latestStates.TryGetValue(seat.MaCho, out var state))
+        {
+            seat = seat with { TrangThaiCho = state.TrangThaiCho, GiuTamHetHan = state.GiuTamHetHan };
+        }
+
+        return seat.TrangThaiCho == TrangThaiCho.GiuTam && seat.GiuTamHetHan <= Clock.GetUtcNow().UtcDateTime
+            ? seat with { TrangThaiCho = TrangThaiCho.Trong, GiuTamHetHan = null }
+            : seat;
+    }
+
+    private void Toggle(string seatId)
+    {
+        if (!_selectedIds.Remove(seatId))
+        {
+            _selectedIds.Add(seatId);
+        }
+    }
+
+    private Task HoldAsync() => RunAsync(async () =>
+    {
+        var requestedSeats = Seats.Where(seat => _selectedIds.Contains(seat.MaCho)).ToDictionary(seat => seat.MaCho);
+        var result = await Reservations.HoldAsync(requestedSeats.Keys);
+        if (!result.Succeeded)
+        {
+            _selectedIds.ExceptWith(result.UnavailableSeatIds);
+            var takenNumbers = result.UnavailableSeatIds.Select(seatId => requestedSeats[seatId].SoCho).Order();
+            ErrorMessage = $"Chỗ {string.Join(", ", takenNumbers)} vừa có người khác giữ nên chưa chỗ nào được giữ. Hãy chọn lại.";
+            return;
+        }
+
+        _selectedIds.Clear();
+        await OnHeld.InvokeAsync([.. result.HeldSeats.Select(hold => (requestedSeats[hold.MaCho], hold))]);
+    });
 
     private static string Describe(SeatDetail seat) =>
         $"Chỗ {seat.SoCho}, {Label(seat.TrangThaiCho).ToLowerInvariant()}, {VietnameseFormat.Money(seat.DonGiaGoc)}";
@@ -62,4 +201,6 @@
         TrangThaiCho.GiuTam => "seat-held",
         _ => "seat-sold"
     };
+
+    public void Dispose() => _subscription?.Dispose();
 }
