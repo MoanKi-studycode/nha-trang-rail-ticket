@@ -6,12 +6,12 @@ namespace NhaTrangRailTicket.Application.Services;
 
 internal static class CurrentEmployeeAccessorExtensions
 {
-    public static async Task<AuthenticatedEmployee> RequireRoleAsync(this ICurrentEmployeeAccessor accessor, VaiTro role)
+    public static async Task<AuthenticatedEmployee> RequireRoleAsync(this ICurrentEmployeeAccessor accessor, params VaiTro[] allowedRoles)
     {
         var employee = await accessor.GetAsync();
 
-        return employee?.VaiTro == role
+        return employee is not null && allowedRoles.Contains(employee.VaiTro)
             ? employee
-            : throw new UnauthorizedAccessException($"Thao tác này yêu cầu vai trò {role}.");
+            : throw new UnauthorizedAccessException($"Thao tác này yêu cầu vai trò {string.Join(" hoặc ", allowedRoles)}.");
     }
 }
