@@ -10,5 +10,10 @@ public enum BusinessError
     NothingToCollect,
     TransferRequestInvalid,
     TransferAlreadyUsed,
-    TicketNotPrintable
+    TicketNotPrintable,
+    TicketNotExchangeable,
+    NewTicketNotUsable,
+    ExchangeReturnNotPending,
+    ExchangePaymentNotConfirmed,
+    NotEnoughCash
 }
