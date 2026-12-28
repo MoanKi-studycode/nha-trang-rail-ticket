@@ -1,0 +1,77 @@
+@inject ReservedSeatStore Store
+@inject NavigationManager Navigation
+
+@if (CarriageId is not null)
+{
+    <section aria-label="Sơ đồ chỗ">
+        <h2>@CarriageLabel</h2>
+        <CarriageSeatMap CarriageId="@CarriageId"
+                         CanHold="CanSell"
+                         OwnSeatIds="[.. _reservedSeats.Select(seat => seat.MaCho)]"
+                         OnHeld="AddReservedSeatsAsync" />
+    </section>
+}
+
+@if (_reservedSeats.Count > 0)
+{
+    <section aria-label="Chỗ đang giữ">
+        <h2>Chỗ bạn đang giữ</h2>
+        <ul class="reserved-seats">
+            @foreach (var seat in _reservedSeats)
+            {
+                <li @key="seat.MaCho">
+                    <strong>@seat.CarriageLabel, chỗ @seat.SoCho</strong>
+                    <span>@seat.TripLabel</span>
+                    <span>@VietnameseFormat.Money(seat.DonGiaGoc)</span>
+                    <span>Còn <Countdown ExpiresAtUtc="seat.GiuTamHetHan" OnExpired="RemoveExpiredSeatsAsync" /></span>
+                </li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    private List<ReservedSeat> _reservedSeats = [];
+
+    [Parameter]
+    public string? CarriageId { get; set; }
+
+    [Parameter]
+    public string CarriageLabel { get; set; } = string.Empty;
+
+    [Parameter]
+    public string TripLabel { get; set; } = string.Empty;
+
+    [Parameter]
+    public bool CanSell { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _reservedSeats = await Store.LoadAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task AddReservedSeatsAsync(IReadOnlyList<(SeatDetail Seat, HeldSeat Hold)> heldSeats)
+    {
+        var newSeats = heldSeats.Select(held => new ReservedSeat(
+            held.Seat.MaCho,
+            held.Seat.SoCho,
+            CarriageLabel,
+            TripLabel,
+            held.Seat.DonGiaGoc,
+            held.Hold.GiuTamHetHan,
+            held.Hold.RowVersion)).ToList();
+        _reservedSeats = [.. _reservedSeats.ExceptBy(newSeats.Select(seat => seat.MaCho), seat => seat.MaCho), .. newSeats];
+        await Store.SaveAsync(_reservedSeats);
+        Navigation.Refresh();
+    }
+
+    private async Task RemoveExpiredSeatsAsync()
+    {
+        await Store.SaveAsync(_reservedSeats);
+        _reservedSeats = await Store.LoadAsync();
+    }
+}

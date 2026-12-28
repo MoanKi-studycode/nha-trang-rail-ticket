@@ -1,0 +1,45 @@
+@implements IDisposable
+@inject TimeProvider Clock
+
+<span class="countdown">@Remaining.ToString(@"m\:ss")</span>
+
+@code {
+    private static readonly TimeSpan TickInterval = TimeSpan.FromSeconds(1);
+    private ITimer? _timer;
+    private DateTime? _reportedExpiry;
+
+    [Parameter, EditorRequired]
+    public DateTime ExpiresAtUtc { get; set; }
+
+    [Parameter]
+    public EventCallback OnExpired { get; set; }
+
+    private TimeSpan Remaining
+    {
+        get
+        {
+            var remaining = ExpiresAtUtc - Clock.GetUtcNow().UtcDateTime;
+            return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            _timer = Clock.CreateTimer(_ => InvokeAsync(TickAsync), null, TickInterval, TickInterval);
+        }
+    }
+
+    private async Task TickAsync()
+    {
+        StateHasChanged();
+        if (Remaining == TimeSpan.Zero && _reportedExpiry != ExpiresAtUtc)
+        {
+            _reportedExpiry = ExpiresAtUtc;
+            await OnExpired.InvokeAsync();
+        }
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}
