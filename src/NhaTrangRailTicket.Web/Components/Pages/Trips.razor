@@ -99,7 +99,8 @@ else
               CarriageId="@_selectedCarriage?.MaToa"
               CarriageLabel="@CarriageLabel"
               TripLabel="@TripLabel"
-              CanSell="@(_isSeller && _selectedTrip is { DaKhoiHanh: false })" />
+              IsSeller="_isSeller"
+              HasDeparted="@(_selectedTrip is { DaKhoiHanh: true })" />
 </div>
 
 @code {

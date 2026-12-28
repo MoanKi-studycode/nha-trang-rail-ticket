@@ -1,4 +1,7 @@
+@inherits ServerActionComponent
 @inject ReservedSeatStore Store
+@inject HeldTicketService HeldTickets
+@inject ShiftService Shifts
 @inject NavigationManager Navigation
 
 @if (CarriageId is not null)
@@ -6,32 +9,45 @@
     <section aria-label="Sơ đồ chỗ">
         <h2>@CarriageLabel</h2>
         <CarriageSeatMap CarriageId="@CarriageId"
-                         CanHold="CanSell"
+                         CanHold="IsSeller && !HasDeparted"
                          OwnSeatIds="[.. _reservedSeats.Select(seat => seat.MaCho)]"
                          OnHeld="AddReservedSeatsAsync" />
     </section>
 }
 
+<ErrorNotice Message="@ErrorMessage" />
+
+@if (_isShiftMissing && (_reservedSeats.Count > 0 || _heldTickets.Count > 0))
+{
+    <p class="notice notice-error" role="alert">Bạn chưa mở ca nên chưa thu tiền được. <a href="/shifts">Mở ca trực</a> rồi quay lại, chỗ đang giữ vẫn còn đến hết giờ.</p>
+}
+
 @if (_reservedSeats.Count > 0)
 {
-    <section aria-label="Chỗ đang giữ">
-        <h2>Chỗ bạn đang giữ</h2>
-        <ul class="reserved-seats">
-            @foreach (var seat in _reservedSeats)
-            {
-                <li @key="seat.MaCho">
-                    <strong>@seat.CarriageLabel, chỗ @seat.SoCho</strong>
-                    <span>@seat.TripLabel</span>
-                    <span>@VietnameseFormat.Money(seat.DonGiaGoc)</span>
-                    <span>Còn <Countdown ExpiresAtUtc="seat.GiuTamHetHan" OnExpired="RemoveExpiredSeatsAsync" /></span>
-                </li>
-            }
-        </ul>
+    <PassengerForm Seats="_reservedSeats" OnSeatExpired="RemoveExpiredSeatsAsync" OnIssued="ShowIssuedTicketsAsync" />
+}
+
+@if (_heldTickets.Count > 0)
+{
+    <section aria-label="Vé chờ thu tiền">
+        <h2>Vé chờ thu tiền</h2>
+        @foreach (var booking in _heldTickets.GroupBy(ticket => ticket.MaDatCho))
+        {
+            <UnpaidBooking @key="booking.Key" Tickets="[.. booking]" OnExpired="ReloadHeldTicketsAsync" OnPaid="ShowReceiptAsync" />
+        }
     </section>
+}
+
+@if (_receipt is not null)
+{
+    <SaleReceipt Receipt="_receipt" />
 }
 
 @code {
     private List<ReservedSeat> _reservedSeats = [];
+    private IReadOnlyList<HeldTicket> _heldTickets = [];
+    private PaymentReceipt? _receipt;
+    private bool _isShiftMissing;
 
     [Parameter]
     public string? CarriageId { get; set; }
@@ -43,13 +59,17 @@
     public string TripLabel { get; set; } = string.Empty;
 
     [Parameter]
-    public bool CanSell { get; set; }
+    public bool IsSeller { get; set; }
+
+    [Parameter]
+    public bool HasDeparted { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        if (firstRender && IsSeller)
         {
             _reservedSeats = await Store.LoadAsync();
+            await ReloadHeldTicketsAsync();
             StateHasChanged();
         }
     }
@@ -64,14 +84,35 @@
             held.Seat.DonGiaGoc,
             held.Hold.GiuTamHetHan,
             held.Hold.RowVersion)).ToList();
-        _reservedSeats = [.. _reservedSeats.ExceptBy(newSeats.Select(seat => seat.MaCho), seat => seat.MaCho), .. newSeats];
-        await Store.SaveAsync(_reservedSeats);
+        _receipt = null;
+        await SaveReservedSeatsAsync([.. _reservedSeats.ExceptBy(newSeats.Select(seat => seat.MaCho), seat => seat.MaCho), .. newSeats]);
+        await ReloadHeldTicketsAsync();
         Navigation.Refresh();
     }
 
-    private async Task RemoveExpiredSeatsAsync()
+    private async Task RemoveExpiredSeatsAsync() => _reservedSeats = await Store.LoadAsync();
+
+    private async Task ShowIssuedTicketsAsync()
     {
-        await Store.SaveAsync(_reservedSeats);
-        _reservedSeats = await Store.LoadAsync();
+        await SaveReservedSeatsAsync([]);
+        await ReloadHeldTicketsAsync();
     }
+
+    private async Task ShowReceiptAsync(PaymentReceipt receipt)
+    {
+        _receipt = receipt;
+        await ReloadHeldTicketsAsync();
+    }
+
+    private async Task SaveReservedSeatsAsync(List<ReservedSeat> seats)
+    {
+        _reservedSeats = seats;
+        await Store.SaveAsync(seats);
+    }
+
+    private Task ReloadHeldTicketsAsync() => RunAsync(async () =>
+    {
+        _heldTickets = await HeldTickets.GetMineAsync();
+        _isShiftMissing = await Shifts.GetCurrentAsync() is null;
+    });
 }

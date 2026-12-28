@@ -1,0 +1,162 @@
+@using FluentValidation
+@using NhaTrangRailTicket.Domain.Rules
+@inherits ServerActionComponent
+@inject PricingService Pricing
+@inject PassengerService Passengers
+@inject TicketIssuingService TicketIssuing
+
+<section aria-label="Thông tin hành khách">
+    <h2>Hành khách</h2>
+    <form @onsubmit="IssueAsync" autocomplete="off">
+        @foreach (var seat in Seats)
+        {
+            var draft = DraftOf(seat);
+            <fieldset @key="seat.MaCho">
+                <legend>@seat.CarriageLabel, chỗ @seat.SoCho</legend>
+                <p class="seat-summary">
+                    <span>@seat.TripLabel</span>
+                    <span>Giữ chỗ còn <Countdown ExpiresAtUtc="seat.GiuTamHetHan" OnExpired="OnSeatExpired" /></span>
+                </p>
+                <div class="fields">
+                    <label class="wide">
+                        Họ tên
+                        <input @bind="draft.FullName" maxlength="100" />
+                    </label>
+                    <label>
+                        Loại giấy tờ
+                        <select @bind="draft.DocumentType">
+                            @foreach (var type in DocumentTypes)
+                            {
+                                <option value="@type">@type</option>
+                            }
+                        </select>
+                    </label>
+                    <label>
+                        @DocumentLabel(draft)
+                        <input @bind="draft.DocumentNumber" maxlength="20" placeholder="@DocumentHint(draft)" />
+                    </label>
+                    <label>
+                        Số điện thoại (nếu có)
+                        <input @bind="draft.PhoneNumber" type="tel" maxlength="15" />
+                    </label>
+                    <label>
+                        Đối tượng
+                        <select @bind="draft.PolicyId">
+                            @foreach (var policy in _policies)
+                            {
+                                <option value="@policy.MaChinhSach">@DescribePolicy(policy)</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <ErrorNotice Message="@draft.Error" />
+                @if (PriceOf(seat, draft) is { } price)
+                {
+                    <p class="price">
+                        @if (price.TienGiamGia > 0)
+                        {
+                            <span>@VietnameseFormat.Money(price.GiaVeGoc) giảm @VietnameseFormat.Money(price.TienGiamGia)</span>
+                        }
+                        <strong>@VietnameseFormat.Money(price.ThanhTien)</strong>
+                    </p>
+                }
+            </fieldset>
+        }
+
+        <ErrorNotice Message="@ErrorMessage" />
+        <div class="total">
+            <p>Tổng tiền <strong>@VietnameseFormat.Money(Total)</strong></p>
+            <button type="submit" class="button-primary" disabled="@(IsBusy || _policies.Count == 0)">Lập @Seats.Count vé</button>
+        </div>
+    </form>
+</section>
+
+@code {
+    private static readonly string[] DocumentTypes =
+        [QuyTacHanhKhach.GiayToCccd, QuyTacHanhKhach.GiayToHoChieu, QuyTacHanhKhach.GiayToNgaySinh];
+
+    private readonly Dictionary<string, PassengerDraft> _drafts = [];
+    private IReadOnlyList<DiscountPolicy> _policies = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ReservedSeat> Seats { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnSeatExpired { get; set; }
+
+    [Parameter]
+    public EventCallback OnIssued { get; set; }
+
+    private decimal Total => Seats.Sum(seat => PriceOf(seat, DraftOf(seat))?.ThanhTien ?? 0);
+
+    protected override Task OnInitializedAsync() => RunAsync(async () => _policies = await Pricing.GetActivePoliciesAsync());
+
+    private PassengerDraft DraftOf(ReservedSeat seat)
+    {
+        if (!_drafts.TryGetValue(seat.MaCho, out var draft))
+        {
+            draft = new PassengerDraft();
+            _drafts[seat.MaCho] = draft;
+        }
+
+        if (draft.PolicyId.Length == 0 && _policies.Count > 0)
+        {
+            draft.PolicyId = _policies[0].MaChinhSach;
+        }
+
+        return draft;
+    }
+
+    private TicketPrice? PriceOf(ReservedSeat seat, PassengerDraft draft) =>
+        _policies.FirstOrDefault(policy => policy.MaChinhSach == draft.PolicyId) is { } chosenPolicy
+            ? PricingService.Calculate(seat.DonGiaGoc, chosenPolicy.TyLeGiamGia)
+            : null;
+
+    private Task IssueAsync() => RunAsync(async () =>
+    {
+        if (!CheckPassengers())
+        {
+            ErrorMessage = "Hãy sửa các thông tin hành khách được báo lỗi ở trên.";
+            return;
+        }
+
+        await TicketIssuing.IssueAsync([.. Seats.Select(seat =>
+            new TicketRequest(seat.MaCho, seat.RowVersion, DraftOf(seat).ToInput(), DraftOf(seat).PolicyId))]);
+        await OnIssued.InvokeAsync();
+    });
+
+    private bool CheckPassengers()
+    {
+        foreach (var draft in Seats.Select(DraftOf))
+        {
+            draft.Error = null;
+            try
+            {
+                Passengers.CreatePassenger(draft.ToInput());
+            }
+            catch (ValidationException exception)
+            {
+                draft.Error = string.Join(" ", exception.Errors.Select(error => error.ErrorMessage));
+            }
+        }
+
+        return Seats.All(seat => DraftOf(seat).Error is null);
+    }
+
+    private static string DescribePolicy(DiscountPolicy policy) =>
+        policy.TyLeGiamGia == 0 ? policy.TenDoiTuong : $"{policy.TenDoiTuong}, giảm {VietnameseFormat.Percent(policy.TyLeGiamGia)}";
+
+    private static string DocumentLabel(PassengerDraft draft) => draft.DocumentType switch
+    {
+        QuyTacHanhKhach.GiayToNgaySinh => "Ngày sinh",
+        QuyTacHanhKhach.GiayToHoChieu => "Số hộ chiếu",
+        _ => "Số CCCD"
+    };
+
+    private static string DocumentHint(PassengerDraft draft) => draft.DocumentType switch
+    {
+        QuyTacHanhKhach.GiayToNgaySinh => "dd/MM/yyyy",
+        QuyTacHanhKhach.GiayToHoChieu => "6 đến 9 ký tự",
+        _ => "12 chữ số"
+    };
+}

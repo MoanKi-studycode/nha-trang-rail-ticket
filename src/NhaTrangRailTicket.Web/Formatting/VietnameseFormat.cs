@@ -9,6 +9,8 @@ public static class VietnameseFormat
 
     public static string Money(decimal amount) => amount.ToString("#,##0", Numbers) + " đ";
 
+    public static string Percent(decimal rate) => rate.ToString("0.##", Numbers) + "%";
+
     public static string Date(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
     public static string LocalTime(DateTime utcTime) =>

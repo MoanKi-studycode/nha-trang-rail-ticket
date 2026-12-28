@@ -1,6 +1,7 @@
 using NhaTrangRailTicket.Web.Components;
 using NhaTrangRailTicket.Web.Components.Trips;
 using NhaTrangRailTicket.Web.Security;
+using NhaTrangRailTicket.Web.Tickets;
 
 namespace NhaTrangRailTicket.Web;
 
@@ -38,6 +39,7 @@ public static class WebPipeline
 
         app.MapHealthChecks("/healthz");
         app.MapAuthEndpoints();
+        app.MapBoardingPassEndpoints();
         app.MapStaticAssets();
         app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 

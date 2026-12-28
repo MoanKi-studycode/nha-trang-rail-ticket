@@ -186,6 +186,11 @@ label select {
     color: var(--paper);
 }
 
+a.button-primary {
+    display: inline-block;
+    text-decoration: none;
+}
+
 .button-primary:hover {
     background: var(--sea-deep);
 }
