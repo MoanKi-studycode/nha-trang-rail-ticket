@@ -16,7 +16,8 @@ public class TrainScheduleService(
         await RequireScheduleReaderAsync();
         await using var context = await contextFactory.CreateAsync(cancellationToken);
 
-        var vietnamTime = TimeProviderExtensions.ToVietnamTime(timeProvider.GetUtcNowInSeconds());
+        var now = timeProvider.GetUtcNowInSeconds();
+        var vietnamTime = TimeProviderExtensions.ToVietnamTime(now);
         var matchingTrips = context.ChuyenTau.AsNoTracking().Matching(search);
         if (search.AnChuyenDaChay)
         {
@@ -25,6 +26,9 @@ public class TrainScheduleService(
         }
 
         var trips = await matchingTrips.ToListAsync(cancellationToken);
+        var availableSeats = await context.ChoNgoi
+            .CountAvailableByTrip(matchingTrips.Select(trip => trip.MaChuyenTau), now)
+            .ToDictionaryAsync(trip => trip.MaChuyenTau, trip => trip.SoChoTrong, cancellationToken);
 
         return [.. trips
             .Select(trip => new TripSummary(
@@ -35,7 +39,8 @@ public class TrainScheduleService(
                 trip.NgayKhoiHanh,
                 trip.GioXuatPhat,
                 trip.TrangThaiChuyen,
-                QuyTacChuyenTau.DaKhoiHanh(trip, vietnamTime)))
+                QuyTacChuyenTau.DaKhoiHanh(trip, vietnamTime),
+                availableSeats.GetValueOrDefault(trip.MaChuyenTau)))
             .Where(trip => !search.AnChuyenDaChay || !trip.DaKhoiHanh)];
     }
 

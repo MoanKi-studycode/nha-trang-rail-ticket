@@ -46,7 +46,7 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 ### Đi thử một ca
 
 1. Đăng nhập `banve`, vào **Ca trực** và mở ca.
-2. Vào **Chuyến tàu**, chọn chuyến, chọn toa, bấm vào các chỗ trống rồi giữ chỗ. Mở thêm một tab để thấy chỗ đổi màu ngay.
+2. Vào **Đặt vé**, chọn tàu, chọn toa, bấm vào các chỗ trống rồi giữ chỗ. Mở thêm một tab để thấy chỗ đổi màu ngay.
 3. Nhập hành khách (giấy tờ dùng số giả, ví dụ `000000000001`), lập vé, thu tiền rồi tải PDF.
 4. Vào **Đổi / trả vé**, nhập mã vé vừa bán để lập biên bản trả vé.
 5. Đăng nhập `trucban` để duyệt biên bản.

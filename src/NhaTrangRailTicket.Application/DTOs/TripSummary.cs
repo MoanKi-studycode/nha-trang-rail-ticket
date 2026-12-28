@@ -8,4 +8,5 @@ public sealed record TripSummary(
     DateOnly NgayKhoiHanh,
     TimeOnly GioXuatPhat,
     string TrangThaiChuyen,
-    bool DaKhoiHanh);
+    bool DaKhoiHanh,
+    int SoChoTrong);

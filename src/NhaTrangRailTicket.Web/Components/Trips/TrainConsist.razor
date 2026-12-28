@@ -1,31 +1,34 @@
-<ol class="consist">
-    <li class="locomotive" aria-hidden="true">@TrainCode</li>
-    @foreach (var carriage in Carriages)
-    {
-        var isSelected = carriage.MaToa == SelectedCarriageId;
-        <li>
-            @if (carriage.CoBanCho)
-            {
-                <a class="carriage @(isSelected ? "selected" : null)"
-                   href="@LinkToCarriage(carriage.MaToa)"
-                   aria-current="@(isSelected ? "true" : null)">
-                    <strong>Toa @carriage.SoToa</strong>
-                    <span>@carriage.MoTa</span>
-                    <span class="windows" style="--free-share: @FreeShare(carriage)" aria-hidden="true"></span>
-                    <span>@(carriage.SoChoTrong == 0 ? "Hết chỗ" : $"Trống {carriage.SoChoTrong}/{carriage.SoLuongCho} chỗ")</span>
-                </a>
-            }
-            else
-            {
-                <div class="carriage service-car">
-                    <strong>Toa @carriage.SoToa</strong>
-                    <span>@carriage.MoTa</span>
-                    <span>Không bán chỗ</span>
-                </div>
-            }
-        </li>
-    }
-</ol>
+<div class="track" role="region" aria-label="Đoàn tàu" tabindex="0">
+    <ol class="consist">
+        <li class="locomotive" aria-hidden="true">@TrainCode</li>
+        @foreach (var carriage in Carriages)
+        {
+            var isSelected = carriage.MaToa == SelectedCarriageId;
+            <li>
+                @if (carriage.CoBanCho)
+                {
+                    <a class="carriage @(isSelected ? "selected" : null)"
+                       href="@LinkToCarriage(carriage.MaToa)"
+                       title="@carriage.TenLoai"
+                       aria-current="@(isSelected ? "true" : null)">
+                        <span>Toa @carriage.SoToa</span>
+                        <strong>@(carriage.KyHieu ?? carriage.TenLoai)</strong>
+                        <span class="windows" style="--free-share: @FreeShare(carriage)" aria-hidden="true"></span>
+                        <span>@(carriage.SoChoTrong == 0 ? "Hết chỗ" : $"Trống {carriage.SoChoTrong}")</span>
+                    </a>
+                }
+                else
+                {
+                    <div class="carriage service-car" title="@carriage.TenLoai">
+                        <span>Toa @carriage.SoToa</span>
+                        <strong>@carriage.KyHieu</strong>
+                        <span class="service-name">@carriage.TenLoai, không bán chỗ</span>
+                    </div>
+                }
+            </li>
+        }
+    </ol>
+</div>
 
 @code {
     [Parameter, EditorRequired]

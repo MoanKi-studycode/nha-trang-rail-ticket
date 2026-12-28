@@ -1,0 +1,56 @@
+@if (CanSelect)
+{
+    <button type="button"
+            class="seat @(IsSelected ? "seat-selected" : "seat-free")"
+            aria-pressed="@(IsSelected ? "true" : "false")"
+            aria-label="@Description"
+            title="@Description"
+            disabled="@IsDisabled"
+            @onclick="OnToggled">
+        @Seat.SoCho
+    </button>
+}
+else
+{
+    <span class="seat @CssClass @(IsOwn ? "seat-own" : null)" title="@Description">
+        <span class="visually-hidden">@Description</span>
+        <span aria-hidden="true">@Seat.SoCho</span>
+        @if (Seat is { TrangThaiCho: TrangThaiCho.GiuTam, GiuTamHetHan: { } expiresAt })
+        {
+            <Countdown ExpiresAtUtc="expiresAt" OnExpired="OnExpired" />
+        }
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public SeatDetail Seat { get; set; } = null!;
+
+    [Parameter]
+    public bool CanSelect { get; set; }
+
+    [Parameter]
+    public bool IsSelected { get; set; }
+
+    [Parameter]
+    public bool IsOwn { get; set; }
+
+    [Parameter]
+    public bool IsDisabled { get; set; }
+
+    [Parameter]
+    public EventCallback OnToggled { get; set; }
+
+    [Parameter]
+    public EventCallback OnExpired { get; set; }
+
+    private string Description =>
+        $"Chỗ {Seat.SoCho}, {VietnameseLabels.For(Seat.TrangThaiCho).ToLowerInvariant()}, {VietnameseFormat.Money(Seat.DonGiaGoc)}";
+
+    private string CssClass => Seat.TrangThaiCho switch
+    {
+        TrangThaiCho.Trong => "seat-free",
+        TrangThaiCho.GiuTam => "seat-held",
+        _ => "seat-sold"
+    };
+}

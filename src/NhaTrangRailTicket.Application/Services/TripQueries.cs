@@ -47,6 +47,13 @@ public static class TripQueries
                 carriage.SoLuongCho,
                 carriage.DanhSachChoNgoi.AsQueryable().Count(IsAvailable(now))));
 
+    public static IQueryable<TripAvailability> CountAvailableByTrip(this IQueryable<ChoNgoi> seats, IQueryable<string> tripIds, DateTime now) =>
+        seats
+            .Where(IsAvailable(now))
+            .Where(seat => tripIds.Contains(seat.ToaXe.MaChuyenTau))
+            .GroupBy(seat => seat.ToaXe.MaChuyenTau)
+            .Select(trip => new TripAvailability(trip.Key, trip.Count()));
+
     public static IReadOnlyList<SeatTier> GroupByTier(this IEnumerable<ChoNgoi> seats, DateTime now) =>
         [.. seats
             .GroupBy(seat => seat.ViTriTang)

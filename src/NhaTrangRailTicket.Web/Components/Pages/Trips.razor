@@ -4,9 +4,9 @@
 @inject NavigationManager Navigation
 @inject ICurrentEmployeeAccessor CurrentEmployee
 
-<PageTitle>Chuyến tàu – Ga Nha Trang</PageTitle>
+<PageTitle>Đặt vé – Ga Nha Trang</PageTitle>
 
-<h1>Chuyến tàu</h1>
+<h1>Đặt vé theo toa tàu</h1>
 
 <form method="get" action="/trips" class="search" data-enhance>
     <label>
@@ -46,42 +46,15 @@
 }
 else
 {
-    <div class="table-scroll">
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">Tàu</th>
-                    <th scope="col">Hành trình</th>
-                    <th scope="col">Khởi hành</th>
-                    <th scope="col">Trạng thái</th>
-                    <th scope="col"><span class="visually-hidden">Chọn chuyến</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var trip in _trips)
-                {
-                    var isSelected = trip == _selectedTrip;
-                    <tr class="@(isSelected ? "selected" : null)">
-                        <th scope="row">@trip.MacTau</th>
-                        <td>@trip.GaDi đến @trip.GaDen</td>
-                        <td><strong>@VietnameseFormat.Time(trip.GioXuatPhat)</strong> ngày @VietnameseFormat.Date(trip.NgayKhoiHanh)</td>
-                        <td>@(trip.DaKhoiHanh ? "Đã khởi hành" : trip.TrangThaiChuyen)</td>
-                        <td class="row-action">
-                            <a href="@LinkTo(trip.MaChuyenTau, null, "doan-tau")" aria-current="@(isSelected ? "true" : null)">
-                                @(isSelected ? "Đang chọn" : "Chọn toa")
-                            </a>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <TrainPicker Trips="_trips"
+                 SelectedTripId="@_selectedTrip?.MaChuyenTau"
+                 LinkToTrip="tripId => LinkTo(tripId, null, TrainAnchor)" />
 }
 
 @if (_selectedTrip is not null)
 {
-    <section id="doan-tau" aria-label="Danh sách toa">
-        <h2>Chọn toa của tàu @_selectedTrip.MacTau ngày @VietnameseFormat.Date(_selectedTrip.NgayKhoiHanh)</h2>
+    <section id="@TrainAnchor" aria-label="Danh sách toa">
+        <h2>Tàu @_selectedTrip.MacTau từ @_selectedTrip.GaDi đến @_selectedTrip.GaDen, @VietnameseFormat.Time(_selectedTrip.GioXuatPhat) ngày @VietnameseFormat.Date(_selectedTrip.NgayKhoiHanh)</h2>
         <TrainConsist TrainCode="@_selectedTrip.MacTau"
                       Carriages="_carriages"
                       SelectedCarriageId="@_selectedCarriage?.MaToa"
@@ -104,6 +77,7 @@ else
 </div>
 
 @code {
+    private const string TrainAnchor = "doan-tau";
     private const string SeatMapAnchor = "so-do-cho";
     private TripStations _stations = new([], []);
     private IReadOnlyList<TripSummary> _trips = [];
@@ -145,14 +119,19 @@ else
         _stations = await Schedule.GetStationsAsync();
         _trips = await Schedule.SearchTripsAsync(
             new TripSearch(GaDi, GaDen, departureDate, Mac, AnChuyenDaChay: departureDate is null));
-        _selectedTrip = _trips.FirstOrDefault(trip => trip.MaChuyenTau == Chuyen);
+        _selectedTrip = Chuyen is null
+            ? _trips.FirstOrDefault()
+            : _trips.FirstOrDefault(trip => trip.MaChuyenTau == Chuyen);
         if (_selectedTrip is null)
         {
             return;
         }
 
         _carriages = await Schedule.GetCarriagesAsync(_selectedTrip.MaChuyenTau);
-        _selectedCarriage = _carriages.FirstOrDefault(carriage => carriage.MaToa == Toa && carriage.CoBanCho);
+        var sellableCarriages = _carriages.Where(carriage => carriage.CoBanCho).ToList();
+        _selectedCarriage = Toa is null
+            ? sellableCarriages.Find(carriage => carriage.SoChoTrong > 0) ?? sellableCarriages.FirstOrDefault()
+            : sellableCarriages.Find(carriage => carriage.MaToa == Toa);
     }
 
     private string LinkTo(string tripId, string? carriageId, string anchor) =>
