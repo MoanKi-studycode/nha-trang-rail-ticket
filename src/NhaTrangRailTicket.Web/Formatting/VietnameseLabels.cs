@@ -12,6 +12,30 @@ public static class VietnameseLabels
         _ => throw new ArgumentOutOfRangeException(nameof(method), method, null)
     };
 
+    public static string For(LoaiYeuCau type) => type switch
+    {
+        LoaiYeuCau.DoiVe => "Đổi vé",
+        LoaiYeuCau.TraVe => "Trả vé",
+        _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+    };
+
+    public static string For(TrangThaiPheDuyet status) => status switch
+    {
+        TrangThaiPheDuyet.ChoDuyet => "Chờ duyệt",
+        TrangThaiPheDuyet.DaHoanTien => "Đã hoàn tiền",
+        TrangThaiPheDuyet.DaDoiVe => "Đã đổi vé",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
+    public static string For(TrangThaiVe status) => status switch
+    {
+        TrangThaiVe.GiuTam => "Giữ tạm",
+        TrangThaiVe.DaIn => "Đã in",
+        TrangThaiVe.PhoiHong => "Phôi hỏng",
+        TrangThaiVe.DaHuy => "Đã hủy",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
     public static string For(TrangThaiDoiSoat status) => status switch
     {
         TrangThaiDoiSoat.ChuaDoiSoat => "Chưa đối soát",

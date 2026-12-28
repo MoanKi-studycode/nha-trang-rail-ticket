@@ -1,0 +1,126 @@
+@using NhaTrangRailTicket.Web.Tickets
+@inherits ServerActionComponent
+@inject TicketExchangeReturnService ExchangeReturns
+@inject ExchangeReturnApprovalService Approvals
+
+<article class="@(IsPending ? "pending" : "approved")">
+    <header>
+        <h3>@VietnameseLabels.For(Record.LoaiYeuCau), @VietnameseLabels.For(Record.TrangThaiPheDuyet).ToLowerInvariant()</h3>
+        <span>@Record.TenNhanVien lập lúc @VietnameseFormat.LocalTime(Record.ThoiGianYeuCau)</span>
+    </header>
+
+    <div class="details">
+        <div>
+            <h4>Vé cũ</h4>
+            <TicketLine Ticket="Record.VeCu" />
+        </div>
+        @if (Record.VeMoi is not null)
+        {
+            <div>
+                <h4>Vé mới</h4>
+                <TicketLine Ticket="Record.VeMoi" />
+            </div>
+        }
+        <div>
+            <h4>Khấu trừ @VietnameseFormat.Percent(Record.TyLeKhauTru)</h4>
+            <RefundSummary TicketPrice="Record.VeCu.ThanhTien"
+                           Deduction="Record.SoTienKhauTru"
+                           Refund="Record.SoTienHoanTra"
+                           NewTicketPrice="Record.VeMoi?.ThanhTien" />
+        </div>
+    </div>
+
+    <p>Lý do: @(Record.LyDo ?? "không ghi")</p>
+
+    @if (IsPending && Record.VeMoi is not null)
+    {
+        @if (!Record.VeMoiConHan)
+        {
+            <p class="notice notice-error">Vé mới đã hết hạn giữ chỗ nên chưa duyệt được.</p>
+        }
+        else if (Record.CachThuTienVeMoi is { } confirmedMethod)
+        {
+            <p class="notice">Nhân viên bán vé đã nhận tiền vé mới bằng @VietnameseLabels.For(confirmedMethod). Giữ chỗ còn <Countdown ExpiresAtUtc="Record.VeMoi.GiuTamHetHan!.Value" OnExpired="OnChanged" />.</p>
+        }
+        else
+        {
+            <p class="notice">Chưa xác nhận thu tiền vé mới. Giữ chỗ còn <Countdown ExpiresAtUtc="Record.VeMoi.GiuTamHetHan!.Value" OnExpired="OnChanged" />.</p>
+        }
+    }
+
+    <ErrorNotice Message="@ErrorMessage" />
+
+    @if (IsSeller)
+    {
+        @if (IsPending && Record.VeMoi is not null)
+        {
+            @if (!Record.VeMoiConHan)
+            {
+                <NewTicketPicker HeldTickets="HeldTickets" @bind-TicketId="_replacementId" />
+                <button type="button" class="button-primary" disabled="@(IsBusy || string.IsNullOrEmpty(_replacementId))" @onclick="ReplaceNewTicketAsync">Thay vé mới</button>
+            }
+            else if (Record.CachThuTienVeMoi is null)
+            {
+                <PaymentMethodForm Amount="Record.VeMoi.ThanhTien"
+                                   RequestTransfer="() => ExchangeReturns.CreateTransferRequestAsync(Record.MaBienBan)"
+                                   Confirm="ConfirmPaymentAsync" />
+            }
+        }
+        else if (Record is { TrangThaiPheDuyet: TrangThaiPheDuyet.DaDoiVe, VeMoi.TrangThaiVe: TrangThaiVe.DaIn })
+        {
+            <a class="button-plain" href="@BoardingPassEndpoints.BuildUrl([Record.VeMoi.MaVe])" download>Tải thẻ lên tàu của vé mới (PDF)</a>
+        }
+    }
+    else if (IsPending)
+    {
+        <div class="decision">
+            <button type="button" class="button-primary" disabled="@(IsBusy || !CanApprove)" @onclick="ApproveAsync">
+                Duyệt, hoàn @VietnameseFormat.Money(Record.SoTienHoanTra)
+            </button>
+            <label>
+                Lý do từ chối
+                <input @bind="_rejectionReason" @bind:event="oninput" maxlength="200" />
+            </label>
+            <button type="button" class="button-plain" disabled="@(IsBusy || string.IsNullOrWhiteSpace(_rejectionReason))" @onclick="RejectAsync">Từ chối</button>
+        </div>
+    }
+</article>
+
+@code {
+    private string _rejectionReason = string.Empty;
+    private string? _replacementId;
+
+    [Parameter, EditorRequired]
+    public ExchangeReturnRecord Record { get; set; } = null!;
+
+    [Parameter]
+    public bool IsSeller { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<HeldTicket> HeldTickets { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private bool IsPending => Record.TrangThaiPheDuyet == TrangThaiPheDuyet.ChoDuyet;
+
+    private bool CanApprove => Record.VeMoi is null || Record is { VeMoiConHan: true, CachThuTienVeMoi: not null };
+
+    private Task ApproveAsync() => RunAndReloadAsync(() => Approvals.ApproveAsync(Record.MaBienBan));
+
+    private Task RejectAsync() => RunAndReloadAsync(() => Approvals.RejectAsync(Record.MaBienBan, _rejectionReason));
+
+    private Task ReplaceNewTicketAsync() => RunAndReloadAsync(() => ExchangeReturns.ReplaceNewTicketAsync(Record.MaBienBan, _replacementId!));
+
+    private async Task ConfirmPaymentAsync(PhuongThucTT method, string? reference)
+    {
+        await ExchangeReturns.ConfirmPaymentAsync(Record.MaBienBan, method, reference);
+        await OnChanged.InvokeAsync();
+    }
+
+    private Task RunAndReloadAsync(Func<Task> action) => RunAsync(async () =>
+    {
+        await action();
+        await OnChanged.InvokeAsync();
+    });
+}

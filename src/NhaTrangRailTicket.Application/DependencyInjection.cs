@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<TicketPaymentRecorder>();
         services.AddScoped<TicketExchangeReturnService>();
         services.AddScoped<ExchangeReturnApprovalService>();
+        services.AddScoped<ExchangeReturnQueryService>();
+        services.AddScoped<TicketLookupService>();
         services.AddScoped<ShiftService>();
 
         return services;

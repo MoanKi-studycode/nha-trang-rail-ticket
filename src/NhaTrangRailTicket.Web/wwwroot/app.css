@@ -186,7 +186,8 @@ label select {
     color: var(--paper);
 }
 
-a.button-primary {
+a.button-primary,
+a.button-plain {
     display: inline-block;
     text-decoration: none;
 }

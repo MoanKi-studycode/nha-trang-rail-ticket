@@ -1,0 +1,87 @@
+@inherits ServerActionComponent
+@inject TicketLookupService Lookup
+
+<section aria-label="Tra cứu vé">
+    <form class="lookup" @onsubmit="FindAsync">
+        <label>
+            Mã vé, mã đặt chỗ hoặc mã tra cứu hóa đơn
+            <input @bind="_code" maxlength="50" autocomplete="off" />
+        </label>
+        <button type="submit" class="button-primary" disabled="@IsBusy">Tìm vé</button>
+    </form>
+
+    <ErrorNotice Message="@ErrorMessage" />
+    @if (_isSubmitted)
+    {
+        <p class="notice" role="status">Đã lập biên bản. Biên bản nằm trong danh sách bên dưới.</p>
+    }
+
+    @if (_results is { Count: 0 })
+    {
+        <p class="notice">Không có vé nào mang mã này. Hãy kiểm tra lại mã trên thẻ lên tàu.</p>
+    }
+    @foreach (var result in _results ?? [])
+    {
+        <article @key="result.Ticket.MaVe">
+            <div class="found">
+                <TicketLine Ticket="result.Ticket" />
+                @if (FindObstacle(result) is { } obstacle)
+                {
+                    <span>@obstacle</span>
+                }
+                else if (_chosenTicketId != result.Ticket.MaVe)
+                {
+                    <button type="button" class="button-plain" @onclick="() => _chosenTicketId = result.Ticket.MaVe">Đổi hoặc trả vé này</button>
+                }
+            </div>
+            @if (_chosenTicketId == result.Ticket.MaVe)
+            {
+                <ExchangeReturnForm Ticket="result.Ticket" HeldTickets="HeldTickets" OnSubmitted="FinishAsync" />
+            }
+        </article>
+    }
+</section>
+
+@code {
+    private string _code = string.Empty;
+    private IReadOnlyList<TicketLookupResult>? _results;
+    private string? _chosenTicketId;
+    private bool _isSubmitted;
+
+    [Parameter]
+    public IReadOnlyList<HeldTicket> HeldTickets { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnSubmitted { get; set; }
+
+    private Task FindAsync() => RunAsync(async () =>
+    {
+        _isSubmitted = false;
+        _chosenTicketId = null;
+        _results = null;
+        if (string.IsNullOrWhiteSpace(_code))
+        {
+            ErrorMessage = "Hãy nhập mã in trên thẻ lên tàu.";
+            return;
+        }
+
+        _results = await Lookup.FindAsync(_code);
+    });
+
+    private async Task FinishAsync()
+    {
+        _results = null;
+        _chosenTicketId = null;
+        _code = string.Empty;
+        _isSubmitted = true;
+        await OnSubmitted.InvokeAsync();
+    }
+
+    private static string? FindObstacle(TicketLookupResult result) => result switch
+    {
+        { CoBienBan: true } => "Vé này đã có biên bản đổi, trả.",
+        { Ticket.TrangThaiVe: not TrangThaiVe.DaIn } => "Chỉ đổi, trả được vé đã in.",
+        { DaKhoiHanh: true } => "Tàu đã khởi hành nên không đổi, trả được nữa.",
+        _ => null
+    };
+}
