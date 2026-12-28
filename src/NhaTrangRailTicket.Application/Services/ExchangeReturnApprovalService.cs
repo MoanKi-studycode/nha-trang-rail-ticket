@@ -130,15 +130,8 @@ public class ExchangeReturnApprovalService(
         decimal newCash,
         CancellationToken cancellationToken)
     {
-        var collectedCash = await context.GiaoDichThanhToan
-            .Where(payment => payment.MaCaTruc == shift.MaCaTruc && payment.PhuongThucTT == PhuongThucTT.TienMat)
-            .SumAsync(payment => payment.SoTienThanhToan, cancellationToken);
-        var refundedCash = await context.BienBanDoiTra
-            .Where(record => record.MaNhanVien == shift.MaNV_BanVe
-                && record.ThoiGianYeuCau >= shift.GioBatDau
-                && record.TrangThaiPheDuyet != TrangThaiPheDuyet.ChoDuyet)
-            .SumAsync(record => record.SoTienHoanTra, cancellationToken);
-        if (collectedCash + newCash - refundedCash < refund)
+        var totals = await context.CalculateTotalsAsync(shift, cancellationToken);
+        if (totals.TienMatBanGiao + newCash < refund)
         {
             throw new BusinessRuleException(BusinessError.NotEnoughCash, "Tiền mặt còn lại trong ca không đủ để hoàn cho khách.");
         }

@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddSingleton<SeatStateNotifier>();
         services.AddSingleton<IValidator<PassengerInput>, PassengerInputValidator>();
         services.AddSingleton<IValidator<ExchangeReturnRequest>, ExchangeReturnRequestValidator>();
+        services.AddSingleton<IValidator<OpenShiftRequest>, OpenShiftRequestValidator>();
         services.AddScoped<AuthService>();
         services.AddScoped<TrainScheduleService>();
         services.AddScoped<SeatReservationService>();
@@ -27,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<TicketPaymentRecorder>();
         services.AddScoped<TicketExchangeReturnService>();
         services.AddScoped<ExchangeReturnApprovalService>();
+        services.AddScoped<ShiftService>();
 
         return services;
     }

@@ -16,5 +16,11 @@ public enum BusinessError
     ExchangeReturnNotPending,
     ExchangePaymentNotConfirmed,
     NotEnoughCash,
-    TripAlreadyDeparted
+    TripAlreadyDeparted,
+    ShiftAlreadyOpen,
+    ShiftNotFound,
+    PaymentNotInShift,
+    PendingExchangeReturnsRemain,
+    HeldTicketsRemain,
+    UnreconciledPaymentsRemain
 }

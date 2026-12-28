@@ -62,6 +62,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - **Truy cập dữ liệu trong service:** lấy `IAppDbContext` từ `IAppDbContextFactory`, mỗi thao tác một context, vì circuit Blazor sống lâu và có thể chạy nhiều thao tác cùng lúc.
 - **Real-time:** `SeatStateNotifier` là singleton in-memory phát sự kiện cho các circuit Blazor, nên chỉ đúng khi chạy một container `web`.
 - **`CATRUC` là điểm khóa chung:** thanh toán, duyệt biên bản và chốt ca phải khóa cùng dòng `CATRUC` trong transaction.
+- **Ca trực:** `ShiftService` để NV bán vé mở ca, Kế toán đối soát và chốt ca. Mọi số tổng của ca lấy từ `ShiftCalculations.CalculateTotalsAsync`. Khoảng thời gian của ca tính cả hai đầu, nên ca kế tiếp luôn bắt đầu sau `GioKetThuc` của ca trước ít nhất 1 giây. `SoLuongVeHong` đếm vé `Phôi hỏng` có giao dịch thuộc ca; chưa có chức năng nào ghi trạng thái này.
 - **Tiền hoàn không phải giao dịch:** lưu ở `BIENBAN_DOITRA.SoTienHoanTra`, không tạo `GIAODICH_TT` âm. Tiền `POS` tính bằng `SUM`, không có cột trong `CATRUC`.
 - **Thời gian:** `datetime2` lưu UTC; ngày/giờ khởi hành theo giờ Việt Nam.
 
@@ -75,7 +76,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** xong Issue `#1` đến `#15`: Domain, `AppDbContext`, migration `InitialCreate`, seed dữ liệu demo, đăng nhập và phân quyền phía server, tra cứu chuyến/toa/chỗ, giữ chỗ 10 phút, kiểm tra hành khách, tính giá, lập vé, thanh toán giả lập, PDF thẻ lên tàu và đổi/trả vé. Chưa có màn hình nào, kể cả trang `/login` (Issue `#17`). `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** xong Issue `#1` đến `#16`: Domain, `AppDbContext`, migration `InitialCreate`, seed dữ liệu demo, đăng nhập và phân quyền phía server, tra cứu chuyến/toa/chỗ, giữ chỗ 10 phút, kiểm tra hành khách, tính giá, lập vé, thanh toán giả lập, PDF thẻ lên tàu, đổi/trả vé, mở ca và chốt ca. Chưa có màn hình nào, kể cả trang `/login` (Issue `#17`). `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
 - Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - Docker: chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`), rồi chạy `docker compose up --build -d --wait`. Web ở `http://localhost:8080` (kiểm tra sức khỏe tại `/healthz`), SQL Server chỉ mở trên `127.0.0.1:1433`. Mật khẩu `sa` được ghi vào volume ở lần chạy đầu, đổi `.env` sau đó không đổi mật khẩu này.
