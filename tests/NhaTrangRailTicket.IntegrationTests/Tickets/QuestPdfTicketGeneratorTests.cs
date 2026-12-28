@@ -41,7 +41,7 @@ public class QuestPdfTicketGeneratorTests
     [Fact]
     public void Longest_allowed_values_still_fit()
     {
-        var longPass = CreatePass(new string('W', 100)) with { LoaiToa = new string('W', 50), TenDoiTuong = new string('W', 50) };
+        var longPass = CreatePass(new string('W', 100)) with { MoTaToa = new string('W', 50), TenDoiTuong = new string('W', 50) };
 
         Assert.NotEmpty(_generator.Generate([longPass]));
     }
@@ -60,7 +60,7 @@ public class QuestPdfTicketGeneratorTests
         new DateOnly(2026, 1, 2),
         new TimeOnly(5, 30),
         3,
-        "Khoang 6",
+        "BnL42, nằm cứng khoang 6 điều hòa",
         42,
         "T3",
         "Người cao tuổi",

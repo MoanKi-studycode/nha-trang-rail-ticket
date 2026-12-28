@@ -4,14 +4,25 @@
     {
         var isSelected = carriage.MaToa == SelectedCarriageId;
         <li>
-            <a class="carriage @(isSelected ? "selected" : null)"
-               href="@LinkToCarriage(carriage.MaToa)"
-               aria-current="@(isSelected ? "true" : null)">
-                <strong>Toa @carriage.SoToa</strong>
-                <span>@carriage.LoaiToa</span>
-                <span class="windows" style="--free-share: @FreeShare(carriage)" aria-hidden="true"></span>
-                <span>@(carriage.SoChoTrong == 0 ? "Hết chỗ" : $"Trống {carriage.SoChoTrong}/{carriage.SoLuongCho} chỗ")</span>
-            </a>
+            @if (carriage.CoBanCho)
+            {
+                <a class="carriage @(isSelected ? "selected" : null)"
+                   href="@LinkToCarriage(carriage.MaToa)"
+                   aria-current="@(isSelected ? "true" : null)">
+                    <strong>Toa @carriage.SoToa</strong>
+                    <span>@carriage.MoTa</span>
+                    <span class="windows" style="--free-share: @FreeShare(carriage)" aria-hidden="true"></span>
+                    <span>@(carriage.SoChoTrong == 0 ? "Hết chỗ" : $"Trống {carriage.SoChoTrong}/{carriage.SoLuongCho} chỗ")</span>
+                </a>
+            }
+            else
+            {
+                <div class="carriage service-car">
+                    <strong>Toa @carriage.SoToa</strong>
+                    <span>@carriage.MoTa</span>
+                    <span>Không bán chỗ</span>
+                </div>
+            }
         </li>
     }
 </ol>

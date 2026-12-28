@@ -131,7 +131,7 @@ else
     private string? Toa { get; set; }
 
     private string CarriageLabel =>
-        _selectedCarriage is null ? string.Empty : $"Toa {_selectedCarriage.SoToa}, {_selectedCarriage.LoaiToa.ToLowerInvariant()}";
+        _selectedCarriage is null ? string.Empty : $"Toa {_selectedCarriage.SoToa}, {_selectedCarriage.MoTa}";
 
     private string TripLabel =>
         _selectedTrip is null
@@ -152,7 +152,7 @@ else
         }
 
         _carriages = await Schedule.GetCarriagesAsync(_selectedTrip.MaChuyenTau);
-        _selectedCarriage = _carriages.FirstOrDefault(carriage => carriage.MaToa == Toa);
+        _selectedCarriage = _carriages.FirstOrDefault(carriage => carriage.MaToa == Toa && carriage.CoBanCho);
     }
 
     private string LinkTo(string tripId, string? carriageId, string anchor) =>

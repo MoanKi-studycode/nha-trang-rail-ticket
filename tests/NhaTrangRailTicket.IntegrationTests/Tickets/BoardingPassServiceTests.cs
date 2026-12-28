@@ -29,7 +29,7 @@ public class BoardingPassServiceTests
         var studentPass = generator.Received[1];
         Assert.Equal(("Khách Mẫu", "CCCD", "000000000000"), (studentPass.HoTen, studentPass.LoaiGiayTo, studentPass.SoGiayTo_NgaySinh));
         Assert.Equal(("SE2", "Nha Trang", "Hà Nội", new TimeOnly(5, 30)), (studentPass.MacTau, studentPass.GaDi, studentPass.GaDen, studentPass.GioXuatPhat));
-        Assert.Equal((1, "Ngồi mềm", "T1"), (studentPass.SoToa, studentPass.LoaiToa, studentPass.ViTriTang));
+        Assert.Equal((1, "NML56, ngồi mềm điều hòa", "T1"), (studentPass.SoToa, studentPass.MoTaToa, studentPass.ViTriTang));
         Assert.Equal(("Sinh viên", 250_000m, 25_000m, 225_000m), (studentPass.TenDoiTuong, studentPass.GiaVeGoc, studentPass.TienGiamGia, studentPass.ThanhTien));
         Assert.Contains(studentPass.MaVe, studentPass.ChuoiQRCode);
         Assert.Equal(receipt.Tickets.Single(ticket => ticket.MaVe == studentPass.MaVe).MaTraCuuHoaDon, studentPass.MaTraCuuHoaDon);

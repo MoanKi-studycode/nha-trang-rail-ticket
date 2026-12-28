@@ -15,7 +15,7 @@ public partial class TripsPageTests
         using var client = await site.SignInAsync(VaiTro.NhanVienBanVe);
 
         var allTrips = await ReadTextAsync(await client.GetAsync("/trips"));
-        Assert.Equal(["SE4", "SE2", "SNT2", "SNT4"], TrainCodes(allTrips));
+        Assert.Equal(["SE4", "SE1", "SE2", "SE6", "SE3", "SNT2", "SNT4", "SNT1"], TrainCodes(allTrips));
 
         var found = await ReadTextAsync(await client.GetAsync("/trips?gaDi=Nha+Trang&gaDen=&ngay=&mac=se2"));
         Assert.Equal(["SE2"], TrainCodes(found));
@@ -23,8 +23,11 @@ public partial class TripsPageTests
 
         var tripPage = await ReadTextAsync(await client.GetAsync(LinkEndingWith(found, "#doan-tau")));
         Assert.Contains("mac=se2", LinkEndingWith(tripPage, "#so-do-cho"));
-        Assert.Equal(["1", "2", "3"], CarriageNumber().Matches(tripPage).Select(match => match.Groups[1].Value));
-        Assert.Contains("Trống 48/48 chỗ", tripPage);
+        Assert.Equal(["1", "2", "3", "4", "5", "6", "7", "8"], CarriageNumber().Matches(tripPage).Select(match => match.Groups[1].Value));
+        Assert.Contains("Trống 56/56 chỗ", tripPage);
+        Assert.Contains("NML56", tripPage);
+        Assert.Contains("Không bán chỗ", tripPage);
+        Assert.DoesNotContain("toa=SE2-05", tripPage);
         Assert.DoesNotContain("id=\"so-do-cho\"", tripPage);
 
         var seatPage = await ReadTextAsync(await client.GetAsync("/trips?chuyen=SE2&toa=SE2-03"));
@@ -40,7 +43,7 @@ public partial class TripsPageTests
         await using var site = await StartAsync();
         using var supervisor = await site.SignInAsync(VaiTro.TrucBan);
 
-        Assert.Equal(4, TrainCodes(await supervisor.GetStringAsync("/trips?ngay=hom-nay&chuyen=KHONG-CO&toa=SE2-01")).Length);
+        Assert.Equal(8, TrainCodes(await supervisor.GetStringAsync("/trips?ngay=hom-nay&chuyen=KHONG-CO&toa=SE2-01")).Length);
         Assert.Contains("Không có chuyến nào khớp", await ReadTextAsync(await supervisor.GetAsync("/trips?mac=ZZ")));
         Assert.DoesNotContain("id=\"so-do-cho\"", await supervisor.GetStringAsync("/trips?chuyen=SE2&toa=SE4-01"));
         var viewOnlyMap = await supervisor.GetStringAsync("/trips?chuyen=SE2&toa=SE2-03");
