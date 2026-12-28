@@ -61,6 +61,16 @@ internal static class ExchangeScenario
         });
     }
 
+    public static async Task ScheduleDepartureAsync(this SeatTestContext seats, DateOnly date, TimeOnly time)
+    {
+        await using var context = seats.CreateDbContext();
+        await context.ChuyenTau
+            .Where(trip => trip.MaChuyenTau == "SE2")
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(trip => trip.NgayKhoiHanh, date)
+                .SetProperty(trip => trip.GioXuatPhat, time));
+    }
+
     public static async Task<VeTau> ReadTicketAsync(this SeatTestContext seats, string ticketId)
     {
         await using var context = seats.CreateDbContext();
