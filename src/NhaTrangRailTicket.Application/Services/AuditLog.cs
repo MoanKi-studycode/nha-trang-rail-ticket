@@ -25,15 +25,15 @@ internal static class AuditLog
         DateTime now,
         object? oldData = null,
         object? newData = null) => new()
-    {
-        MaNhanVien = employeeId,
-        ThoiGian = now,
-        HanhDong = action,
-        TenBang = ExchangeReturnTable,
-        KhoaBanGhi = recordId,
-        DuLieuCu = Serialize(oldData),
-        DuLieuMoi = Serialize(newData)
-    };
+        {
+            MaNhanVien = employeeId,
+            ThoiGian = now,
+            HanhDong = action,
+            TenBang = ExchangeReturnTable,
+            KhoaBanGhi = recordId,
+            DuLieuCu = Serialize(oldData),
+            DuLieuMoi = Serialize(newData)
+        };
 
     public static TData? Read<TData>(string? json) =>
         json is null ? default : JsonSerializer.Deserialize<TData>(json, JsonOptions);
