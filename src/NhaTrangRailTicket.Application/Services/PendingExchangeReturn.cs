@@ -36,7 +36,7 @@ internal sealed record PendingExchangeReturn(CaTruc Shift, BienBanDoiTra Record,
         return new PendingExchangeReturn(shift, record, locked);
     }
 
-    public VeTau RequireHeldNewTicket(DateTime now)
+    public async Task<VeTau> RequireSellableNewTicketAsync(IAppDbContext context, DateTime now, CancellationToken cancellationToken)
     {
         if (NewTicket is not { TrangThaiVe: TrangThaiVe.GiuTam } ticket)
         {
@@ -44,6 +44,7 @@ internal sealed record PendingExchangeReturn(CaTruc Shift, BienBanDoiTra Record,
         }
 
         Locked.SeatOf(ticket).EnsureStillHeld(now);
+        await context.EnsureTicketsCanBeSoldAsync([ticket], now, cancellationToken);
 
         return ticket;
     }

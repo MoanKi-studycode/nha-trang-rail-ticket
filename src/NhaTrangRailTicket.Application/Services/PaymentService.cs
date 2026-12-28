@@ -21,7 +21,12 @@ public class PaymentService(
     {
         var employee = await currentEmployee.RequireRoleAsync(VaiTro.NhanVienBanVe);
         await using var context = await contextFactory.CreateAsync(cancellationToken);
-        var tickets = await FindPayableTicketsAsync(context, ticketIds, employee.MaNhanVien, cancellationToken);
+        var tickets = await FindPayableTicketsAsync(
+            context,
+            ticketIds,
+            employee.MaNhanVien,
+            timeProvider.GetUtcNowInSeconds(),
+            cancellationToken);
 
         return await paymentGateway.CreateTransferRequestAsync(TicketPaymentRecorder.CalculateTotal(tickets), cancellationToken);
     }
@@ -34,8 +39,8 @@ public class PaymentService(
 
         var shift = await context.LockOpenShiftAsync(employee.MaNhanVien, cancellationToken);
         var locked = await LockedTickets.LoadAsync(context, request.TicketIds, cancellationToken);
-        var tickets = await FindPayableTicketsAsync(context, request.TicketIds, employee.MaNhanVien, cancellationToken);
         var now = timeProvider.GetUtcNowInSeconds();
+        var tickets = await FindPayableTicketsAsync(context, request.TicketIds, employee.MaNhanVien, now, cancellationToken);
         foreach (var seat in locked.Seats.Values)
         {
             seat.EnsureStillHeld(now);
@@ -68,6 +73,7 @@ public class PaymentService(
         IAppDbContext context,
         IReadOnlyCollection<string> ticketIds,
         string employeeId,
+        DateTime now,
         CancellationToken cancellationToken)
     {
         var requestedIds = ticketIds.Distinct().ToArray();
@@ -86,8 +92,13 @@ public class PaymentService(
             throw new BusinessRuleException(BusinessError.TicketNotPayable, "Có vé không còn ở trạng thái giữ tạm hoặc không do bạn lập.");
         }
 
-        return await context.AnyPendingExchangeAsync(requestedIds, cancellationToken)
-            ? throw new BusinessRuleException(BusinessError.TicketNotPayable, "Có vé mới của biên bản đổi vé, vé này được thu tiền khi Trực ban duyệt.")
-            : tickets;
+        if (await context.AnyPendingExchangeAsync(requestedIds, cancellationToken))
+        {
+            throw new BusinessRuleException(BusinessError.TicketNotPayable, "Có vé mới của biên bản đổi vé, vé này được thu tiền khi Trực ban duyệt.");
+        }
+
+        await context.EnsureTicketsCanBeSoldAsync(tickets, now, cancellationToken);
+
+        return tickets;
     }
 }

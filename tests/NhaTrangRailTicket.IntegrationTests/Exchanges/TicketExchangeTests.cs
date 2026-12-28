@@ -125,6 +125,41 @@ public class TicketExchangeTests
     }
 
     [SqlServerFact]
+    public async Task Departed_new_trip_blocks_every_exchange_step_until_ticket_is_replaced()
+    {
+        await using var seats = await CreateAsync();
+        await seats.OpenShiftAsync();
+        await seats.ScheduleDepartureAsync(new DateTime(2026, 1, 1, 15, 5, 0), "SE4");
+        var oldTicket = await seats.SellTicketAsync(1);
+        var otherOldTicket = await seats.SellTicketAsync(2);
+        var departingTicket = await IssueOnAsync(seats, "SE4-01-01");
+        var otherDepartingTicket = await IssueOnAsync(seats, "SE4-01-02");
+        var summary = await seats.SubmitAsync(oldTicket, newTicketId: departingTicket);
+        await seats.ConfirmPaymentAsync(summary.MaBienBan);
+
+        seats.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        Func<Task>[] blockedSteps =
+        [
+            () => seats.SubmitAsync(otherOldTicket, newTicketId: otherDepartingTicket),
+            () => seats.ReplaceNewTicketAsync(summary.MaBienBan, otherDepartingTicket),
+            () => seats.RequestExchangeTransferAsync(summary.MaBienBan),
+            () => seats.ConfirmPaymentAsync(summary.MaBienBan),
+            () => seats.ApproveAsync(summary.MaBienBan)
+        ];
+        foreach (var step in blockedSteps)
+        {
+            Assert.Equal(BusinessError.TripAlreadyDeparted, await CatchBusinessErrorAsync(step));
+        }
+
+        seats.Employee.SignInAsSeller();
+        await seats.ReplaceNewTicketAsync(summary.MaBienBan, await seats.IssueHeldTicketAsync(3));
+        await seats.ConfirmPaymentAsync(summary.MaBienBan);
+        await seats.ApproveAsync(summary.MaBienBan);
+        Assert.Equal(TrangThaiVe.DaHuy, (await seats.ReadTicketAsync(departingTicket)).TrangThaiVe);
+    }
+
+    [SqlServerFact]
     public async Task Failed_approval_leaves_nothing_behind()
     {
         await using var seats = await CreateAsync();
@@ -154,6 +189,12 @@ public class TicketExchangeTests
         var newTicket = await seats.IssueHeldTicketAsync(3);
         await seats.SubmitAsync(firstTicket, newTicketId: newTicket);
         Assert.Equal(BusinessError.NewTicketNotUsable, await CatchBusinessErrorAsync(() => seats.SubmitAsync(secondTicket, newTicketId: newTicket)));
+    }
+
+    private static async Task<string> IssueOnAsync(SeatTestContext seats, string seatId)
+    {
+        var hold = await seats.HoldAsync(seatId);
+        return (await seats.IssueAsync(CreateRequest(hold.HeldSeats[0])))[0].MaVe;
     }
 
     private static Task PayDirectlyAsync(SeatTestContext seats, string ticketId) =>

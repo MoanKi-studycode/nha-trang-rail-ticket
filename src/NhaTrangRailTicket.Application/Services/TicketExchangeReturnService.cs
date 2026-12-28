@@ -30,7 +30,7 @@ public class TicketExchangeReturnService(
         var locked = await LockedTickets.LoadAsync(context, [request.MaVe, request.MaVeMoi], cancellationToken);
         var now = timeProvider.GetUtcNowInSeconds();
         var oldTicket = await RequireEligibleTicketAsync(context, locked, request.MaVe, cancellationToken);
-        await EnsureTripHasNotDepartedAsync(context, oldTicket, now, cancellationToken);
+        await context.EnsureTicketCanBeExchangedAsync(oldTicket, now, cancellationToken);
         var newTicket = request.MaVeMoi is null
             ? null
             : await RequireHeldNewTicketAsync(context, locked, request.MaVeMoi, employee.MaNhanVien, now, cancellationToken);
@@ -92,7 +92,7 @@ public class TicketExchangeReturnService(
         await using var context = await contextFactory.CreateAsync(cancellationToken);
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
         var pending = await PendingExchangeReturn.LockAsync(context, recordId, cancellationToken);
-        var newTicket = RequireOwnHeldExchange(pending, employee.MaNhanVien);
+        var newTicket = await RequireOwnSellableExchangeAsync(context, pending, employee.MaNhanVien, cancellationToken);
 
         return await paymentGateway.CreateTransferRequestAsync(newTicket.ThanhTien, cancellationToken);
     }
@@ -108,7 +108,7 @@ public class TicketExchangeReturnService(
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         var pending = await PendingExchangeReturn.LockAsync(context, recordId, cancellationToken);
-        var newTicket = RequireOwnHeldExchange(pending, employee.MaNhanVien);
+        var newTicket = await RequireOwnSellableExchangeAsync(context, pending, employee.MaNhanVien, cancellationToken);
         await paymentRecorder.EnsurePaymentMethodIsUsableAsync(context, method, reference, newTicket.ThanhTien, cancellationToken);
         context.NhatKyHeThong.Add(AuditLog.Create(
             AuditLog.ExchangePaymentConfirmed,
@@ -135,19 +135,6 @@ public class TicketExchangeReturnService(
             : throw new BusinessRuleException(BusinessError.TicketNotExchangeable, "Chỉ lập được một biên bản cho vé đã in và chưa có biên bản nào.");
     }
 
-    private static async Task EnsureTripHasNotDepartedAsync(
-        IAppDbContext context,
-        VeTau ticket,
-        DateTime now,
-        CancellationToken cancellationToken)
-    {
-        var trip = await context.ChuyenTau.SingleAsync(candidate => candidate.MaChuyenTau == ticket.MaChuyenTau, cancellationToken);
-        if (QuyTacChuyenTau.DaKhoiHanh(trip, TimeProviderExtensions.ToVietnamTime(now)))
-        {
-            throw new BusinessRuleException(BusinessError.TripAlreadyDeparted, "Tàu đã khởi hành nên không đổi hoặc trả vé này được nữa.");
-        }
-    }
-
     private static async Task<VeTau> RequireHeldNewTicketAsync(
         IAppDbContext context,
         LockedTickets locked,
@@ -164,16 +151,21 @@ public class TicketExchangeReturnService(
         }
 
         locked.SeatOf(ticket).EnsureStillHeld(now);
+        await context.EnsureTicketsCanBeSoldAsync([ticket], now, cancellationToken);
         TicketPaymentRecorder.CalculateTotal([ticket]);
 
         return ticket;
     }
 
-    private VeTau RequireOwnHeldExchange(PendingExchangeReturn pending, string employeeId)
+    private Task<VeTau> RequireOwnSellableExchangeAsync(
+        IAppDbContext context,
+        PendingExchangeReturn pending,
+        string employeeId,
+        CancellationToken cancellationToken)
     {
         EnsureOwnExchange(pending, employeeId);
 
-        return pending.RequireHeldNewTicket(timeProvider.GetUtcNowInSeconds());
+        return pending.RequireSellableNewTicketAsync(context, timeProvider.GetUtcNowInSeconds(), cancellationToken);
     }
 
     private static void EnsureOwnExchange(PendingExchangeReturn pending, string employeeId)

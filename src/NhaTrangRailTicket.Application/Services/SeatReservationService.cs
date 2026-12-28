@@ -43,6 +43,7 @@ public class SeatReservationService(
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
 
         var now = timeProvider.GetUtcNowInSeconds();
+        await context.EnsureSeatsCanBeSoldAsync(requestedIds, now, cancellationToken);
         var seats = await context.ChoNgoi.Where(seat => requestedIds.Contains(seat.MaCho)).ToListAsync(cancellationToken);
         var holdableSeats = seats.Where(seat => QuyTacChoNgoi.CoTheGiu(seat, now)).ToList();
         var unavailableIds = requestedIds.Except(holdableSeats.Select(seat => seat.MaCho)).ToArray();

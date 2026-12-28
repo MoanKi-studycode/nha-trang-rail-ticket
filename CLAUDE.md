@@ -42,7 +42,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
   - Bảng `NHATKY_HETHONG` (`AuditLog`).
   - Filtered Unique Index `UX_VETAU_ActiveSeat` trên `VETAU(MaChuyenTau, MaCho) WHERE TrangThaiVe IN (N'Giữ tạm', N'Đã in')`.
 - **Quy tắc bắt buộc:** `BR-ASIS-01` (định danh hành khách), `BR-ASIS-02` (chống bán trùng ghế), `BR-ASIS-03` (snapshot giá bất biến), `BR-ASIS-04` (tối đa 1 biên bản đổi/trả cho mỗi vé), `BR-ASIS-05` (khóa giao dịch khi chốt ca).
-- **Quy tắc bổ sung đã chốt:** `BR-APP-01` đến `BR-APP-06` trong `PRD.md` (POS, hoàn tiền, đổi vé, từ chối biên bản, điều kiện chốt ca, hạn đổi/trả vé).
+- **Quy tắc bổ sung đã chốt:** `BR-APP-01` đến `BR-APP-07` trong `PRD.md` (POS, hoàn tiền, đổi vé, từ chối biên bản, điều kiện chốt ca, hạn đổi/trả vé, hạn bán vé).
 
 ### Luồng nghiệp vụ xuyên tầng (cần nắm trước khi sửa giữ chỗ, thanh toán, đổi trả hoặc ca)
 
@@ -54,6 +54,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - **PDF thẻ lên tàu:** `BoardingPassService` lấy dữ liệu, `QuestPdfTicketGenerator` vẽ bằng font Lato đi kèm QuestPDF nên không cần cài font trong container. Dùng một mẫu chung cho `BM-01`/`BM-02` vì repo chưa có mẫu gốc. QuestPDF chạy theo giấy phép Community mà trưởng nhóm đã đồng ý.
 - **Vé mới của biên bản đổi vé** được thu tiền khi Trực ban duyệt (`BR-APP-03`). `PaymentService` từ chối vé đang nằm ở `MaVeMoi` của biên bản `Chờ duyệt`. `TicketPaymentRecorder` là chỗ duy nhất tạo `GIAODICH_TT`, dùng chung cho bán vé và đổi vé.
 - **Đổi/trả vé:** `TicketExchangeReturnService` dành cho NV bán vé (lập biên bản, thay vé mới, xác nhận cách thu tiền), `ExchangeReturnApprovalService` dành cho Trực ban (duyệt, từ chối). PDM không có cột cho phương thức thu tiền lúc chờ duyệt, nên lưu ở `NHATKY_HETHONG` với hành động `Xác nhận thu tiền đổi vé`; khi duyệt đọc dòng mới nhất và phải khớp `MaVeMoi`. Không xóa hay đổi định dạng các dòng này.
+- **Chuyến đã khởi hành:** mọi bước bán vé và đổi/trả vé kiểm tra qua `TripDepartureGuard` (`BR-APP-06`, `BR-APP-07`), theo `NgayKhoiHanh` + `GioXuatPhat` giờ Việt Nam, không dựa vào `TrangThaiChuyen`.
 - **Chống bán trùng:** transaction + `RowVersion` là lớp chính, `UX_VETAU_ActiveSeat` (bắt lỗi SQL `2601`/`2627`) là lớp chặn cuối. `SeatHoldExpiryService` quét mỗi 30 giây để nhả ghế quá hạn, nhưng khi giữ chỗ vẫn phải tự kiểm tra `GiuTamHetHan`.
 - **Kiểm tra quyền trong service:** gọi `ICurrentEmployeeAccessor.RequireRoleAsync(...)` ở đầu thao tác nghiệp vụ; sai vai trò thì ném `UnauthorizedAccessException`.
 - **Lỗi nghiệp vụ:** ném `BusinessRuleException` với mã trong `BusinessError` và thông báo tiếng Việt hiển thị được cho nhân viên; dữ liệu nhập sai thì ném `ValidationException` của FluentValidation.

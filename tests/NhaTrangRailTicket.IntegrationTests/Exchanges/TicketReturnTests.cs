@@ -118,7 +118,7 @@ public class TicketReturnTests
     {
         await using var seats = await CreateAsync();
         await seats.OpenShiftAsync();
-        await seats.ScheduleDepartureAsync(new DateOnly(2026, 1, 1), new TimeOnly(15, 5));
+        await seats.ScheduleDepartureAsync(new DateTime(2026, 1, 1, 15, 5, 0));
         var returnedInTime = await seats.SellTicketAsync(1);
         var tooLate = await seats.SellTicketAsync(2);
         var newTicket = await seats.IssueHeldTicketAsync(3);
