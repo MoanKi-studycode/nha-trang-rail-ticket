@@ -37,8 +37,8 @@ Cả ba tài khoản dùng chung mật khẩu `Demo@123456`.
 
 | Tên đăng nhập | Vai trò | Làm được gì |
 |---|---|---|
-| `banve` | Nhân viên bán vé | Mở ca, giữ chỗ, bán vé, tải thẻ lên tàu, lập biên bản đổi/trả vé |
-| `trucban` | Trực ban | Xem chuyến tàu, duyệt hoặc từ chối biên bản, ghi nhận phôi vé hỏng |
+| `banve` | Nhân viên bán vé | Mở ca, giữ chỗ, bán vé, tải thẻ lên tàu, xem vé đã bán trong ca, lập biên bản đổi/trả vé |
+| `trucban` | Trực ban | Xem chuyến tàu, duyệt hoặc từ chối biên bản, ghi nhận phôi vé hỏng, xem nhật ký hệ thống |
 | `ketoan` | Kế toán | Đối soát giao dịch, chốt ca |
 
 Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy cá nhân, không đưa lên Internet.
@@ -49,7 +49,7 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 2. Vào **Đặt vé**, chọn tàu, chọn toa, bấm vào các chỗ trống rồi giữ chỗ. Mở thêm một tab để thấy chỗ đổi màu ngay.
 3. Nhập hành khách (giấy tờ dùng số giả, ví dụ `000000000001`), lập vé, thu tiền rồi tải PDF.
 4. Vào **Đổi / trả vé**, nhập mã vé vừa bán để lập biên bản trả vé.
-5. Đăng nhập `trucban` để duyệt biên bản.
+5. Đăng nhập `trucban` để duyệt biên bản, thử ghi một phôi hỏng rồi xem lại trong **Nhật ký**.
 6. Đăng nhập `ketoan`, vào **Ca trực**, đánh dấu các giao dịch đã khớp rồi chốt ca.
 
 | Thu tiền bằng QR giả lập | Trực ban duyệt đổi vé | Kế toán đối soát ca |
@@ -68,9 +68,9 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 | Cổng `8080` hoặc `1433` đã bị chiếm | Tắt chương trình đang dùng cổng đó, thường là SQL Server cài sẵn trên máy |
 | Cần xem lỗi | `docker compose logs web` |
 
-## Giới hạn của bản 1.0.0
+## Giới hạn
 
-- Chưa có màn hình xem nhật ký hệ thống. Biên bản bị từ chối chỉ còn trong bảng `NHATKY_HETHONG`.
+- Trang đặt vé chỉ hiện giờ đi, vì PDM không có cột giờ đến.
 - Không bỏ giữ chỗ trước hạn được, chỗ tự trống lại sau 10 phút.
 - Chỉ chạy một container `web`, vì đồng bộ sơ đồ chỗ nằm trong bộ nhớ của ứng dụng.
 

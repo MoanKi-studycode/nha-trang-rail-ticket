@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<ExchangeReturnQueryService>();
         services.AddScoped<TicketLookupService>();
         services.AddScoped<DamagedTicketService>();
+        services.AddScoped<AuditLogQueryService>();
         services.AddScoped<ShiftService>();
         services.AddScoped<ShiftTicketService>();
 
