@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<PricingService>();
         services.AddScoped<TicketIssuingService>();
         services.AddScoped<PaymentService>();
+        services.AddScoped<BoardingPassService>();
 
         return services;
     }

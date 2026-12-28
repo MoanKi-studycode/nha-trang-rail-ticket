@@ -51,6 +51,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - **Giữ nhiều chỗ:** được tất cả hoặc không chỗ nào; ghế bị từ chối nằm trong `SeatHoldResult.UnavailableSeatIds`. Không đưa `RowVersion` vào sự kiện hay sơ đồ ghế, vì đó là bằng chứng sở hữu chỗ của quầy đang giữ.
 - **Thứ tự khóa:** cập nhật `CHONGOI` trước rồi mới tới `VETAU`. service nào cần khóa thì theo thứ tự `CATRUC` → `CHONGOI` → `VETAU`, dùng `RowLocks`. Lập vé và thanh toán phải khóa dòng `CHONGOI`, nếu không vé mới có thể lọt qua lúc ghế đang bị nhả.
 - **Thanh toán QR hai bước:** `CreateTransferRequestAsync` tạo mã `MOCK-...` theo tổng tiền, nhân viên xác nhận đã nhận tiền thì gọi `PayAsync` với mã đó. `MockPaymentGateway` giữ mã trong bộ nhớ, khởi động lại web thì phải tạo mã mới.
+- **PDF thẻ lên tàu:** `BoardingPassService` lấy dữ liệu, `QuestPdfTicketGenerator` vẽ bằng font Lato đi kèm QuestPDF nên không cần cài font trong container. Dùng một mẫu chung cho `BM-01`/`BM-02` vì repo chưa có mẫu gốc. QuestPDF chạy theo giấy phép Community mà trưởng nhóm đã đồng ý.
 - **Vé mới của biên bản đổi vé** được thu tiền khi Trực ban duyệt (`BR-APP-03`). Khi làm Issue `#15`, `PaymentService` phải từ chối vé đang nằm ở `MaVeMoi` của biên bản `Chờ duyệt`.
 - **Chống bán trùng:** transaction + `RowVersion` là lớp chính, `UX_VETAU_ActiveSeat` (bắt lỗi SQL `2601`/`2627`) là lớp chặn cuối. `SeatHoldExpiryService` quét mỗi 30 giây để nhả ghế quá hạn, nhưng khi giữ chỗ vẫn phải tự kiểm tra `GiuTamHetHan`.
 - **Kiểm tra quyền trong service:** gọi `ICurrentEmployeeAccessor.RequireRoleAsync(...)` ở đầu thao tác nghiệp vụ; sai vai trò thì ném `UnauthorizedAccessException`.
@@ -72,7 +73,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 
 ## 6. Lệnh chuẩn
 
-**Hiện trạng:** xong Issue `#1` đến `#13`: Domain, `AppDbContext`, migration `InitialCreate`, seed dữ liệu demo, đăng nhập và phân quyền phía server, tra cứu chuyến/toa/chỗ, giữ chỗ 10 phút, kiểm tra hành khách, tính giá, lập vé và thanh toán giả lập. Chưa có màn hình nào, kể cả trang `/login` (Issue `#17`). `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
+**Hiện trạng:** xong Issue `#1` đến `#14`: Domain, `AppDbContext`, migration `InitialCreate`, seed dữ liệu demo, đăng nhập và phân quyền phía server, tra cứu chuyến/toa/chỗ, giữ chỗ 10 phút, kiểm tra hành khách, tính giá, lập vé, thanh toán giả lập và PDF thẻ lên tàu. Chưa có màn hình nào, kể cả trang `/login` (Issue `#17`). `Web` tự chạy migration khi khởi động ở môi trường `Development` và `Demo`, nên `dotnet run` cần có SQL Server. Xóa `.gitkeep` khi thư mục đã có file thật, và cập nhật đoạn này.
 
 - Khi thêm project: tạo bằng `dotnet new <template> -f net10.0`, xóa comment mà template sinh ra, rồi chạy `dotnet sln NhaTrangRailTicket.sln add --include-references false <file.csproj>`. Chiều tham chiếu giữa các tầng được kiểm tra bởi `ProjectReferenceTests`.
 - Docker: chép `.env.example` thành `.env`, điền cùng một mật khẩu mạnh vào hai dòng (tránh `$` và `;`), rồi chạy `docker compose up --build -d --wait`. Web ở `http://localhost:8080` (kiểm tra sức khỏe tại `/healthz`), SQL Server chỉ mở trên `127.0.0.1:1433`. Mật khẩu `sa` được ghi vào volume ở lần chạy đầu, đổi `.env` sau đó không đổi mật khẩu này.

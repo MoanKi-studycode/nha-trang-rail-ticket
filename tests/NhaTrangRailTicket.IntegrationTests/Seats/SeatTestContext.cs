@@ -17,14 +17,15 @@ public sealed class SeatTestContext : IAsyncDisposable
     public const string CarriageId = "SE2-01";
     private readonly TemporaryDatabase _database;
 
-    private SeatTestContext(TemporaryDatabase database, VaiTro? signedInRole)
+    private SeatTestContext(TemporaryDatabase database, VaiTro? signedInRole, Action<IServiceCollection>? configureServices)
     {
         _database = database;
         Employee = new SignedInEmployee(signedInRole);
-        Services = new ServiceCollection()
+        var services = new ServiceCollection()
             .AddRailTicketServices(database, Clock)
-            .AddSingleton<ICurrentEmployeeAccessor>(Employee)
-            .BuildServiceProvider();
+            .AddSingleton<ICurrentEmployeeAccessor>(Employee);
+        configureServices?.Invoke(services);
+        Services = services.BuildServiceProvider();
     }
 
     public AdjustableTimeProvider Clock { get; } = new();
@@ -35,12 +36,14 @@ public sealed class SeatTestContext : IAsyncDisposable
 
     public SeatStateNotifier Notifier => Services.GetRequiredService<SeatStateNotifier>();
 
-    public static async Task<SeatTestContext> CreateAsync(VaiTro? signedInRole = VaiTro.NhanVienBanVe)
+    public static async Task<SeatTestContext> CreateAsync(
+        VaiTro? signedInRole = VaiTro.NhanVienBanVe,
+        Action<IServiceCollection>? configureServices = null)
     {
         var database = await TemporaryDatabase.CreateFromMigrationsAsync();
         await using var context = database.CreateContext();
         await DemoDataSeeder.SeedAsync(context);
-        return new SeatTestContext(database, signedInRole);
+        return new SeatTestContext(database, signedInRole, configureServices);
     }
 
     public AppDbContext CreateDbContext() => _database.CreateContext();
