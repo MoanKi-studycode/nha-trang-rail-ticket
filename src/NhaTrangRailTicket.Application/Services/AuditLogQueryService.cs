@@ -34,7 +34,7 @@ public class AuditLogQueryService(IAppDbContextFactory contextFactory, ICurrentE
             entries = entries.Where(entry => entry.KhoaBanGhi.Contains(recordId));
         }
 
-        if (search.Ngay is { } date)
+        if (search.Ngay is { } date && date > DateOnly.MinValue && date < DateOnly.MaxValue)
         {
             var (start, end) = TimeProviderExtensions.GetUtcRangeOfVietnamDay(date);
             entries = entries.Where(entry => entry.ThoiGian >= start && entry.ThoiGian < end);

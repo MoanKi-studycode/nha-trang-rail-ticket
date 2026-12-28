@@ -76,6 +76,8 @@ public partial class AuditLogPageTests
 
         Assert.Equal("BB-CUOI-NGAY", Assert.Single((await SearchAsync(seats, new AuditLogSearch(Ngay: new DateOnly(2026, 1, 1)))).Entries).KhoaBanGhi);
         Assert.Equal(AuditLogQueryService.PageSize, (await SearchAsync(seats, new AuditLogSearch(Ngay: new DateOnly(2026, 1, 2)))).Entries.Count);
+        Assert.NotEmpty((await SearchAsync(seats, new AuditLogSearch(Ngay: DateOnly.MinValue))).Entries);
+        Assert.NotEmpty((await SearchAsync(seats, new AuditLogSearch(Ngay: DateOnly.MaxValue))).Entries);
         Assert.Equal("BB-07", Assert.Single((await SearchAsync(seats, new AuditLogSearch(KhoaBanGhi: " bb-07 "))).Entries).KhoaBanGhi);
 
         seats.Employee.SignInAsSeller();
