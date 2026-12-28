@@ -100,6 +100,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - Giá trị trạng thái tiếng Việt trong CSDL chỉ khai báo ở `DatabaseValues`; code nghiệp vụ dùng enum trong `Domain/Enums`.
 - CI (`.github/workflows/dotnet-ci.yml`) chạy song song sáu bước cho mỗi PR: `repository-rules` (PDM, một migration, secret, tiêu đề PR theo Conventional Commits), `code-format`, `vulnerable-packages`, `unit-tests`, `integration-tests`, `docker-smoke`. Check bắt buộc `build-test` chỉ xanh khi cả sáu bước thành công, nên thêm bước mới thì phải thêm vào `needs` của nó.
 - Trước khi push, chạy `dotnet format` và `bash .github/scripts/check-repository.sh`.
+- **Phát hành:** gắn tag `v<major>.<minor>.<patch>` lên commit của `main` đã xanh CI, ghi chú viết bằng tiếng Việt. Trước đó chụp lại ảnh trong `docs/images` nếu giao diện đã đổi, bằng một bản Compose tạm (`-p <tên khác>`, cổng khác) để không đụng dữ liệu demo.
 - Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
 
 ```bash

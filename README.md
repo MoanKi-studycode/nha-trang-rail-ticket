@@ -4,7 +4,18 @@
 
 Viết bằng ASP.NET Core Blazor (.NET 10) và SQL Server. Thanh toán QR và hóa đơn điện tử là **giả lập**, không có tiền thật.
 
-![Sơ đồ chỗ của một toa, hai chỗ đang được giữ](docs/images/so-do-cho.jpg)
+![Đoàn tàu SE1 và sơ đồ toa 1: hai chỗ đang giữ, hai chỗ đang chọn](docs/images/so-do-cho.jpg)
+
+Bản mới nhất và các thay đổi nằm ở trang [Releases](https://github.com/MoanKi-studycode/nha-trang-rail-ticket/releases).
+
+## Chức năng
+
+- **Đặt vé theo toa tàu:** chọn tàu, chọn toa trên hình đoàn tàu (`NML56`, `BnL42`, `AnL28`...), giữ một hoặc nhiều chỗ trong 10 phút. Các quầy thấy chỗ đổi trạng thái ngay, hai người giữ cùng một chỗ thì chỉ một người được.
+- **Thu tiền và in vé:** áp dụng ưu đãi, thu tiền mặt, QR giả lập hoặc POS, tải thẻ lên tàu dạng PDF có mã QR.
+- **Đổi, trả vé:** nhân viên bán vé lập biên bản, Trực ban duyệt hoặc từ chối.
+- **Phôi vé hỏng:** Trực ban ghi nhận phôi hỏng, hệ thống cấp ngay vé thay thế mà tiền trong ca không đổi.
+- **Ca trực:** mở ca, xem và in lại vé đã bán, đối soát giao dịch, tính tiền mặt phải bàn giao, chốt ca.
+- **Nhật ký hệ thống:** Trực ban xem ai đã duyệt, từ chối, thu tiền đổi vé hoặc ghi phôi hỏng.
 
 ## Chạy thử
 
@@ -46,15 +57,24 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 ### Đi thử một ca
 
 1. Đăng nhập `banve`, vào **Ca trực** và mở ca.
-2. Vào **Đặt vé**, chọn tàu, chọn toa, bấm vào các chỗ trống rồi giữ chỗ. Mở thêm một tab để thấy chỗ đổi màu ngay.
+2. Vào **Đặt vé**, chọn tàu, chọn toa (toa `HC` và `CV` không bán chỗ), bấm vào các chỗ trống rồi giữ chỗ. Mở thêm một tab để thấy chỗ đổi màu ngay.
 3. Nhập hành khách (giấy tờ dùng số giả, ví dụ `000000000001`), lập vé, thu tiền rồi tải PDF.
 4. Vào **Đổi / trả vé**, nhập mã vé vừa bán để lập biên bản trả vé.
-5. Đăng nhập `trucban` để duyệt biên bản, thử ghi một phôi hỏng rồi xem lại trong **Nhật ký**.
-6. Đăng nhập `ketoan`, vào **Ca trực**, đánh dấu các giao dịch đã khớp rồi chốt ca.
+5. Đăng nhập `trucban`, vào **Đổi / trả vé** để duyệt biên bản. Vào **Phôi hỏng**, nhập mã một vé khác để cấp vé thay thế, rồi xem lại cả hai việc trong **Nhật ký**.
+6. Đăng nhập lại `banve`, vào **Ca trực** để in vé thay thế từ danh sách vé đã bán.
+7. Đăng nhập `ketoan`, vào **Ca trực**, đánh dấu các giao dịch đã khớp rồi chốt ca.
 
-| Thu tiền bằng QR giả lập | Trực ban duyệt đổi vé | Kế toán đối soát ca |
-|---|---|---|
-| ![Màn hình thu tiền có mã QR](docs/images/thu-tien-qr.jpg) | ![Biên bản đổi vé chờ duyệt](docs/images/duyet-doi-ve.jpg) | ![Số liệu tiền của ca trực](docs/images/doi-soat-ca.jpg) |
+| Thu tiền bằng QR giả lập | Trực ban duyệt đổi vé |
+|---|---|
+| ![Màn hình thu tiền có mã QR](docs/images/thu-tien-qr.jpg) | ![Biên bản đổi vé chờ duyệt](docs/images/duyet-doi-ve.jpg) |
+
+| Vé đã bán trong ca | Kế toán đối soát ca |
+|---|---|
+| ![Danh sách vé đã bán, có vé phôi hỏng và vé thay thế](docs/images/ve-trong-ca.jpg) | ![Số liệu tiền của ca trực](docs/images/doi-soat-ca.jpg) |
+
+| Nhật ký hệ thống |
+|---|
+| ![Nhật ký có một dòng ghi nhận phôi hỏng đang mở chi tiết](docs/images/nhat-ky.jpg) |
 
 ### Dừng và xử lý sự cố
 
@@ -62,6 +82,8 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 |---|---|
 | Dừng, giữ lại dữ liệu | `docker compose down` |
 | Xóa sạch dữ liệu để làm lại từ đầu | `docker compose down -v` |
+| Cập nhật lên bản mới, giữ dữ liệu | `git pull` rồi `docker compose up --build -d --wait` |
+| Có chuyến không hiện mã toa như `NML56` | Đó là dữ liệu mẫu của bản 1.0.0, vẫn dùng được. Muốn mọi chuyến có mã toa thì xóa sạch dữ liệu rồi khởi động lại |
 | Báo thiếu `MSSQL_SA_PASSWORD` | Chưa có file `.env` trong thư mục repo, làm lại bước 1 |
 | Báo `sqlserver ... is unhealthy` ở lần chạy đầu | Mật khẩu quá yếu. Sửa `.env`, chạy `docker compose down -v` rồi khởi động lại |
 | Báo `sqlserver ... is unhealthy` sau khi đổi mật khẩu trong `.env` | SQL Server vẫn giữ mật khẩu của lần chạy đầu. Dùng lại mật khẩu cũ, hoặc xóa sạch dữ liệu như trên |
@@ -114,8 +136,8 @@ dotnet test --no-build -c Release
    git switch -c feat/11-giu-cho
    ```
 
-3. Chạy `dotnet format`, build và test trước khi push.
-4. Push nhánh, mở Pull Request có `Closes #11`, tiêu đề dạng `feat: giữ chỗ 10 phút`, kéo issue sang `In Review`. CI tự kiểm tra quy tắc repo, định dạng code, lỗ hổng NuGet, unit test, integration test và chạy thử bằng Docker.
+3. Chạy `dotnet format`, build, test và `bash .github/scripts/check-repository.sh` (trong Git Bash) trước khi push.
+4. Push nhánh, mở Pull Request có `Closes #11`, tiêu đề dạng `feat: giữ chỗ 10 phút`, kéo issue sang `In Review`. CI tự kiểm tra quy tắc repo, định dạng code, lỗ hổng NuGet, unit test, integration test và chạy thử bằng Docker; một bước lỗi thì không merge được.
 5. Tự xem lại toàn bộ diff và xử lý mọi nhận xét. CI xanh thì **Squash and merge**, rồi kéo issue sang `Done`.
 
 Bị vướng thì kéo issue sang `Blocked` và ghi lý do trong issue. Không ai push thẳng vào `main`, kể cả chủ repo.

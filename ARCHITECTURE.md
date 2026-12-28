@@ -37,14 +37,29 @@ NhaTrangRailTicket.sln
 │   └── NhaTrangRailTicket.Web/
 │       ├── Components/
 │       │   ├── Layout/
-│       │   └── Pages/
+│       │   ├── Pages/
+│       │   ├── Trips/
+│       │   ├── Sales/
+│       │   ├── Tickets/
+│       │   ├── Exchanges/
+│       │   ├── Shifts/
+│       │   └── Shared/
+│       ├── Formatting/
+│       ├── Navigation/
+│       ├── Security/
+│       ├── Tickets/
 │       └── Program.cs
 ├── tests/
 │   ├── NhaTrangRailTicket.UnitTests/
 │   └── NhaTrangRailTicket.IntegrationTests/
 ├── docs/
-│   └── database/
-│       └── pdm_nhatrangrailticket.sql
+│   ├── database/
+│   │   └── pdm_nhatrangrailticket.sql
+│   └── images/
+├── .github/
+│   ├── scripts/
+│   └── workflows/
+│       └── dotnet-ci.yml
 ├── docker-compose.yml
 ├── Dockerfile
 ├── .env.example
@@ -92,8 +107,8 @@ NhaTrangRailTicket.sln
 
 ## 4. Mô hình đặt vé theo từng toa tàu & đồng thời
 
-1. Người dùng chọn `CHUYENTAU` → tải danh sách `TOAXE` theo `SoToa`.
-2. Chọn 1 `TOAXE` → render sơ đồ `CHONGOI` theo `ViTriTang` (`T1`, `T2`, `T3`) và `SoCho`.
+1. Người dùng chọn `CHUYENTAU` → tải danh sách `TOAXE` theo `SoToa`, vẽ thành đoàn tàu có toa 1 sát đầu máy. Ký hiệu như `NML56` ghép từ `LoaiToa` và `SoLuongCho` bằng `QuyTacToaXe`; toa `HC`, `CV` không bán chỗ.
+2. Chọn 1 `TOAXE` → render sơ đồ `CHONGOI`: toa ngồi xếp ghế zigzag theo `SoCho`, toa nằm chia khoang theo `ViTriTang` (`T1`, `T2`, `T3`).
 3. Khi giữ chỗ, `SeatReservationService` chỉ cập nhật `CHONGOI`:
    - Mở `Database Transaction` (`IsolationLevel.ReadCommitted` kết hợp `RowVersion`).
    - Kiểm tra `TrangThaiCho == Trống` (hoặc `Giữ tạm` đã quá `GiuTamHetHan`).
@@ -107,6 +122,7 @@ NhaTrangRailTicket.sln
    - Bắt lỗi `2601`/`2627` từ `UX_VETAU_ActiveSeat` làm lớp chặn cuối.
 5. `PaymentService` kiểm tra lại hạn giữ chỗ và trạng thái ca trong cùng transaction với thanh toán.
 6. `SeatHoldExpiryService` (`BackgroundService`) chạy mỗi 30 giây: giải phóng ghế quá `GiuTamHetHan` và chuyển vé `Giữ tạm` tương ứng sang `Đã hủy`.
+7. `DamagedTicketService` cấp vé thay thế cho phôi hỏng (`BR-APP-08`): khóa `CATRUC` → `CHONGOI` → `VETAU`, lưu vé cũ `Phôi hỏng` trước rồi mới thêm vé mới, để không vi phạm `UX_VETAU_ActiveSeat`. Vé mới dùng lại `GIAODICH_TT` cũ nên tổng tiền của ca không đổi.
 
 ## 5. Tích hợp giả lập (Mock Adapters)
 
@@ -121,13 +137,29 @@ NhaTrangRailTicket.sln
 ## 6. Triển khai bằng Docker Compose
 
 Hai service tối thiểu trong `docker-compose.yml`:
-- **`sqlserver`**: image `mcr.microsoft.com/mssql/server:2022-latest`, gắn named volume `sqlserver_data`, cấu hình healthcheck kiểm tra sẵn sàng trước khi `app` chạy.
+- **`sqlserver`**: image `mcr.microsoft.com/mssql/server:2022-latest`, gắn named volume `sqlserver_data`, cấu hình healthcheck kiểm tra sẵn sàng trước khi `web` chạy.
 - **`web`**: multi-stage `Dockerfile` trên `mcr.microsoft.com/dotnet/sdk:10.0` (build) và `mcr.microsoft.com/dotnet/aspnet:10.0` (runtime), nhận `ConnectionStrings__DefaultConnection` từ `.env`, chạy migration & seed an toàn khi khởi động ở môi trường Development/Demo.
 - **Bảo mật Public Repo:** `.env` nằm trong `.gitignore`; chỉ commit `.env.example` với giá trị giả. Không bao giờ hardcode mật khẩu SQL Server trong `appsettings.json`.
 
 ## 7. Bảo mật & vận hành
 
-- Xác thực cookie ASP.NET Core với `HttpOnly`, `SameSite=Lax`, phân quyền theo policy (`RequireSeller`, `RequireAccountant`, `RequireSupervisor`).
-- Băm mật khẩu bằng `BCrypt.Net-Next` (hoặc `PasswordHasher<T>` của ASP.NET Core).
+- Xác thực cookie ASP.NET Core với `HttpOnly`, `SameSite=Lax`, phân quyền theo policy khai báo ở `AuthorizationPolicies`; service kiểm tra lại vai trò bằng `RequireRoleAsync`.
+- Băm mật khẩu bằng `PasswordHasher<T>` của ASP.NET Core.
+- Duyệt, từ chối biên bản, xác nhận thu tiền đổi vé và ghi phôi hỏng đều lưu vào `NHATKY_HETHONG` trong cùng transaction. Trực ban xem ở trang `/audit-log`, chỉ đọc.
 - Không dùng SQL nối chuỗi; mọi truy vấn qua EF Core hoặc parameterized SQL.
 - Ghi log cấu trúc ra stdout container để xem dễ qua `docker compose logs -f web`.
+
+## 8. Kiểm tra tự động cho Pull Request
+
+`.github/workflows/dotnet-ci.yml` chạy song song sáu bước cho mỗi PR và mỗi lần `main` thay đổi:
+
+| Bước | Kiểm tra |
+|---|---|
+| `repository-rules` | PDM không đổi, chỉ một migration, không lộ secret, tiêu đề PR theo Conventional Commits |
+| `code-format` | `dotnet format` |
+| `vulnerable-packages` | Thư viện NuGet có lỗ hổng đã biết |
+| `unit-tests` | Build và unit test |
+| `integration-tests` | Test tích hợp với SQL Server thật |
+| `docker-smoke` | Dựng bằng Docker Compose, mở thử các trang |
+
+Check `build-test` chỉ xanh khi cả sáu bước thành công, và ruleset của `main` bắt buộc check này. Chưa có bước triển khai tự động.

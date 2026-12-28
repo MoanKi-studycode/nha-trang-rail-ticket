@@ -66,6 +66,11 @@
 - Nhân viên bán vé mở ca (`CATRUC`) với `MaNV_KeToan = NULL`, `GioKetThuc = NULL`, `TrangThaiChotCa = 'Đang mở'`.
 - Tổng hợp tự động `TongTienMatThucThu`, `TongTienChuyenKhoan`, `SoLuongVeHong`.
 - Kế toán xác nhận đối soát các `GIAODICH_TT` trong ca và chốt ca (`TrangThaiChotCa = 'Đã chốt bàn giao'`), khóa chỉnh sửa giao dịch thuộc ca đã chốt.
+- Nhân viên bán vé xem các vé đã thu tiền trong ca của mình, kể cả vé đã hủy hoặc hỏng phôi, và in lại thẻ lên tàu của vé `Đã in`. Kế toán không xem danh sách này vì có tên hành khách.
+
+### FR-08: Phôi vé hỏng & nhật ký hệ thống
+- Trực ban tìm vé, ghi lý do hỏng phôi và cấp ngay vé thay thế theo `BR-APP-08`.
+- Trực ban xem `NHATKY_HETHONG`, lọc theo hành động, ngày và mã bản ghi, xem dữ liệu trước và sau. Chỉ xem, không sửa.
 
 ## 4. Quy tắc nghiệp vụ bắt buộc
 
@@ -122,7 +127,7 @@
 
 ## 5. Yêu cầu phi chức năng (NFR)
 
-- **Triển khai:** Chạy toàn bộ (`app` + `sqlserver`) bằng **1 lệnh** `docker compose up --build`.
+- **Triển khai:** Chạy toàn bộ (`web` + `sqlserver`) bằng **1 lệnh** `docker compose up --build`.
 - **Bảo mật (Public repo):** Không chứa secrets thật, dữ liệu cá nhân thật hay mật khẩu cứng trong source code; có `.env.example`, tài khoản demo chỉ dùng cho seed dev.
 - **Độ tin cậy:** Transaction cho mọi luồng giữ chỗ, thanh toán, đổi/trả, chốt ca; kiểm thử tự động các công thức tiền và bài test 2 request đặt trùng 1 ghế.
 - **Khả năng bảo trì:** Tuân thủ `ARCHITECTURE.md`, không để comment rác trong code, mọi PR phải pass CI trên GitHub.
