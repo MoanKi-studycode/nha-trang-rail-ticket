@@ -42,7 +42,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
   - Bảng `NHATKY_HETHONG` (`AuditLog`).
   - Filtered Unique Index `UX_VETAU_ActiveSeat` trên `VETAU(MaChuyenTau, MaCho) WHERE TrangThaiVe IN (N'Giữ tạm', N'Đã in')`.
 - **Quy tắc bắt buộc:** `BR-ASIS-01` (định danh hành khách), `BR-ASIS-02` (chống bán trùng ghế), `BR-ASIS-03` (snapshot giá bất biến), `BR-ASIS-04` (tối đa 1 biên bản đổi/trả cho mỗi vé), `BR-ASIS-05` (khóa giao dịch khi chốt ca).
-- **Quy tắc bổ sung đã chốt:** `BR-APP-01` đến `BR-APP-07` trong `PRD.md` (POS, hoàn tiền, đổi vé, từ chối biên bản, điều kiện chốt ca, hạn đổi/trả vé, hạn bán vé).
+- **Quy tắc bổ sung đã chốt:** `BR-APP-01` đến `BR-APP-08` trong `PRD.md` (POS, hoàn tiền, đổi vé, từ chối biên bản, điều kiện chốt ca, hạn đổi/trả vé, hạn bán vé, phôi hỏng).
 
 ### Luồng nghiệp vụ xuyên tầng (cần nắm trước khi sửa giữ chỗ, thanh toán, đổi trả hoặc ca)
 
@@ -68,11 +68,12 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - **Trang `/exchanges`:** NV bán vé tra cứu vé (`TicketLookupService`), lập biên bản, xác nhận thu tiền hoặc thay vé mới; Trực ban chỉ thấy danh sách biên bản kèm nút duyệt, từ chối. Vé mới để đổi được lập ở `/trips`, chưa thu tiền, rồi chọn ở trang này. Danh sách lấy từ `ExchangeReturnQueryService`; biên bản bị từ chối đã xóa theo `BR-APP-04` nên không còn trong danh sách, chỉ còn trong `NHATKY_HETHONG`.
 - **Trang `/shifts`:** ca đang xem nằm trên URL (`ca`), mặc định là ca đang mở đầu tiên. Dữ liệu tải lúc prerender được giữ lại bằng `[PersistentState]` để không tải hai lần.
 - **Vé đã bán trong ca:** `ShiftTicketService` chỉ trả vé đã thu tiền trong ca của chính NV bán vé, kể cả vé đã hủy hoặc hỏng phôi. Kế toán không xem danh sách này vì có tên hành khách.
+- **Phôi hỏng:** `DamagedTicketService` (Trực ban, trang `/damaged-tickets`) lưu vé cũ `Phôi hỏng` trước rồi mới thêm vé thay thế, vì `UX_VETAU_ActiveSeat` chỉ cho một vé hiệu lực trên một chỗ. Vì vậy một `GIAODICH_TT` có thể có tổng giá vé lớn hơn số tiền: tính tiền phải dựa vào `GIAODICH_TT`, không cộng từ `VETAU`. Tìm vé theo mã dùng chung `TicketSearch`.
 - **Đăng nhập:** form POST tới `/auth/login` (`userName`, `password`, `returnUrl`) và `/auth/logout`, bắt buộc có antiforgery token; đăng nhập lỗi quay về `/login?error=<LoginStatus>`. Trang nghiệp vụ gắn `[Authorize(Policy = AuthorizationPolicies.Require...)]`.
 - **Truy cập dữ liệu trong service:** lấy `IAppDbContext` từ `IAppDbContextFactory`, mỗi thao tác một context, vì circuit Blazor sống lâu và có thể chạy nhiều thao tác cùng lúc.
 - **Real-time:** `SeatStateNotifier` là singleton in-memory phát sự kiện cho các circuit Blazor, nên chỉ đúng khi chạy một container `web`.
 - **`CATRUC` là điểm khóa chung:** thanh toán, duyệt biên bản và chốt ca phải khóa cùng dòng `CATRUC` trong transaction.
-- **Ca trực:** `ShiftService` để NV bán vé mở ca, Kế toán đối soát và chốt ca. Mọi số tổng của ca lấy từ `ShiftCalculations.CalculateTotalsAsync`. Khoảng thời gian của ca tính cả hai đầu, nên ca kế tiếp luôn bắt đầu sau `GioKetThuc` của ca trước ít nhất 1 giây. `SoLuongVeHong` đếm vé `Phôi hỏng` có giao dịch thuộc ca; chưa có chức năng nào ghi trạng thái này.
+- **Ca trực:** `ShiftService` để NV bán vé mở ca, Kế toán đối soát và chốt ca. Mọi số tổng của ca lấy từ `ShiftCalculations.CalculateTotalsAsync`. Khoảng thời gian của ca tính cả hai đầu, nên ca kế tiếp luôn bắt đầu sau `GioKetThuc` của ca trước ít nhất 1 giây. `SoLuongVeHong` đếm vé `Phôi hỏng` có giao dịch thuộc ca.
 - **Tiền hoàn không phải giao dịch:** lưu ở `BIENBAN_DOITRA.SoTienHoanTra`, không tạo `GIAODICH_TT` âm. Tiền `POS` tính bằng `SUM`, không có cột trong `CATRUC`.
 - **Thời gian:** `datetime2` lưu UTC; ngày/giờ khởi hành theo giờ Việt Nam.
 

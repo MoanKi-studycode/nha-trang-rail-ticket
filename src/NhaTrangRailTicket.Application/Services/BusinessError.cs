@@ -12,6 +12,7 @@ public enum BusinessError
     TransferAlreadyUsed,
     TicketNotPrintable,
     TicketNotExchangeable,
+    TicketNotReplaceable,
     NewTicketNotUsable,
     ExchangeReturnNotPending,
     ExchangePaymentNotConfirmed,

@@ -1,50 +1,31 @@
-@inherits ServerActionComponent
-@inject TicketLookupService Lookup
-
 <section aria-label="Tra cứu vé">
-    <form class="lookup" @onsubmit="FindAsync">
-        <label>
-            Mã vé, mã đặt chỗ hoặc mã tra cứu hóa đơn
-            <input @bind="_code" maxlength="50" autocomplete="off" />
-        </label>
-        <button type="submit" class="button-primary" disabled="@IsBusy">Tìm vé</button>
-    </form>
-
-    <ErrorNotice Message="@ErrorMessage" />
-    @if (_isSubmitted)
-    {
-        <p class="notice" role="status">Đã lập biên bản. Biên bản nằm trong danh sách bên dưới.</p>
-    }
-
-    @if (_results is { Count: 0 })
-    {
-        <p class="notice">Không có vé nào mang mã này. Hãy kiểm tra lại mã trên thẻ lên tàu.</p>
-    }
-    @foreach (var result in _results ?? [])
-    {
-        <article @key="result.Ticket.MaVe">
-            <div class="found">
-                <TicketLine Ticket="result.Ticket" />
-                @if (FindObstacle(result) is { } obstacle)
-                {
-                    <span>@obstacle</span>
-                }
-                else if (_chosenTicketId != result.Ticket.MaVe)
-                {
-                    <button type="button" class="button-plain" @onclick="() => _chosenTicketId = result.Ticket.MaVe">Đổi hoặc trả vé này</button>
-                }
-            </div>
+    <TicketSearch @ref="_search" OnSearching="Reset">
+        <Action Context="result">
+            @if (FindObstacle(result) is { } obstacle)
+            {
+                <span>@obstacle</span>
+            }
+            else if (_chosenTicketId != result.Ticket.MaVe)
+            {
+                <button type="button" class="button-plain" @onclick="() => _chosenTicketId = result.Ticket.MaVe">Đổi hoặc trả vé này</button>
+            }
+        </Action>
+        <Detail Context="result">
             @if (_chosenTicketId == result.Ticket.MaVe)
             {
                 <ExchangeReturnForm Ticket="result.Ticket" HeldTickets="HeldTickets" OnSubmitted="FinishAsync" />
             }
-        </article>
+        </Detail>
+    </TicketSearch>
+
+    @if (_isSubmitted)
+    {
+        <p class="notice" role="status">Đã lập biên bản. Biên bản nằm trong danh sách bên dưới.</p>
     }
 </section>
 
 @code {
-    private string _code = string.Empty;
-    private IReadOnlyList<TicketLookupResult>? _results;
+    private TicketSearch _search = null!;
     private string? _chosenTicketId;
     private bool _isSubmitted;
 
@@ -54,25 +35,16 @@
     [Parameter]
     public EventCallback OnSubmitted { get; set; }
 
-    private Task FindAsync() => RunAsync(async () =>
+    private void Reset()
     {
         _isSubmitted = false;
         _chosenTicketId = null;
-        _results = null;
-        if (string.IsNullOrWhiteSpace(_code))
-        {
-            ErrorMessage = "Hãy nhập mã in trên thẻ lên tàu.";
-            return;
-        }
-
-        _results = await Lookup.FindAsync(_code);
-    });
+    }
 
     private async Task FinishAsync()
     {
-        _results = null;
-        _chosenTicketId = null;
-        _code = string.Empty;
+        Reset();
+        _search.Clear();
         _isSubmitted = true;
         await OnSubmitted.InvokeAsync();
     }

@@ -1,0 +1,49 @@
+@page "/damaged-tickets"
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSupervisor)]
+@rendermode InteractiveServer
+
+<PageTitle>Phôi hỏng – Ga Nha Trang</PageTitle>
+
+<h1>Phôi vé hỏng</h1>
+<p>Tìm vé có phôi bị hỏng để cấp ngay vé thay thế cùng khách, cùng chỗ, cùng giá. Chỉ làm được khi ca bán vé đó chưa chốt.</p>
+
+<TicketSearch @ref="_search" OnSearching="() => _replacement = null">
+    <Action Context="result">
+        @if (FindObstacle(result) is { } obstacle)
+        {
+            <span>@obstacle</span>
+        }
+    </Action>
+    <Detail Context="result">
+        @if (FindObstacle(result) is null)
+        {
+            <DamagedTicketForm TicketId="@result.Ticket.MaVe" OnReplaced="ShowReplacement" />
+        }
+    </Detail>
+</TicketSearch>
+
+@if (_replacement is not null)
+{
+    <div class="notice" role="status">
+        <p>Đã ghi phôi hỏng cho vé @_replacement.MaVeHong. Vé thay thế là <strong>@_replacement.MaVeMoi</strong>.</p>
+        <p>Nhân viên bán vé in vé mới ở mục Vé đã bán trong ca, trang Ca trực.</p>
+    </div>
+}
+
+@code {
+    private TicketSearch _search = null!;
+    private TicketReplacement? _replacement;
+
+    private void ShowReplacement(TicketReplacement replacement)
+    {
+        _replacement = replacement;
+        _search.Clear();
+    }
+
+    private static string? FindObstacle(TicketLookupResult result) => result switch
+    {
+        { Ticket.TrangThaiVe: not TrangThaiVe.DaIn } => "Chỉ ghi nhận phôi hỏng cho vé đã in.",
+        { CoBienBan: true } => "Vé đang có biên bản đổi, trả. Hãy xử lý biên bản trước.",
+        _ => null
+    };
+}

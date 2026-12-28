@@ -38,7 +38,7 @@ Cả ba tài khoản dùng chung mật khẩu `Demo@123456`.
 | Tên đăng nhập | Vai trò | Làm được gì |
 |---|---|---|
 | `banve` | Nhân viên bán vé | Mở ca, giữ chỗ, bán vé, tải thẻ lên tàu, lập biên bản đổi/trả vé |
-| `trucban` | Trực ban | Xem chuyến tàu, duyệt hoặc từ chối biên bản |
+| `trucban` | Trực ban | Xem chuyến tàu, duyệt hoặc từ chối biên bản, ghi nhận phôi vé hỏng |
 | `ketoan` | Kế toán | Đối soát giao dịch, chốt ca |
 
 Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy cá nhân, không đưa lên Internet.
@@ -70,7 +70,6 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 
 ## Giới hạn của bản 1.0.0
 
-- Chưa có màn hình ghi nhận phôi vé hỏng, nên số vé hỏng của ca luôn là 0.
 - Chưa có màn hình xem nhật ký hệ thống. Biên bản bị từ chối chỉ còn trong bảng `NHATKY_HETHONG`.
 - Không bỏ giữ chỗ trước hạn được, chỗ tự trống lại sau 10 phút.
 - Chỉ chạy một container `web`, vì đồng bộ sơ đồ chỗ nằm trong bộ nhớ của ứng dụng.

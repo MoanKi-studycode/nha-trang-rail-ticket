@@ -1,0 +1,14 @@
+.damage {
+    align-items: end;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin: 1rem 0;
+    padding-top: 1rem;
+}
+
+.damage label {
+    flex: 1 1 18rem;
+    max-width: 32rem;
+}

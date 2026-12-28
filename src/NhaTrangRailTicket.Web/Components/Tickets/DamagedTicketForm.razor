@@ -1,0 +1,32 @@
+@inherits ServerActionComponent
+@inject DamagedTicketService DamagedTickets
+
+<form class="damage" @onsubmit="ReplaceAsync">
+    <label>
+        Phôi hỏng vì
+        <input @bind="_reason" maxlength="@DamagedTicketService.MaxReasonLength" placeholder="Kẹt máy in, rách, mờ mã QR" />
+    </label>
+    <button type="submit" class="button-primary" disabled="@IsBusy">Ghi phôi hỏng, cấp vé mới</button>
+</form>
+<ErrorNotice Message="@ErrorMessage" />
+
+@code {
+    private string _reason = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string TicketId { get; set; } = string.Empty;
+
+    [Parameter]
+    public EventCallback<TicketReplacement> OnReplaced { get; set; }
+
+    private Task ReplaceAsync() => RunAsync(async () =>
+    {
+        if (string.IsNullOrWhiteSpace(_reason))
+        {
+            ErrorMessage = "Hãy ghi lý do phôi hỏng.";
+            return;
+        }
+
+        await OnReplaced.InvokeAsync(await DamagedTickets.ReplaceAsync(TicketId, _reason));
+    });
+}
