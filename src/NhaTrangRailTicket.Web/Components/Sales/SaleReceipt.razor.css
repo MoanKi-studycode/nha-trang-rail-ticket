@@ -1,0 +1,11 @@
+.receipt {
+    background: var(--paper);
+    border-left: 4px solid var(--signal-green);
+    margin-top: 2.5rem;
+    padding: 1.25rem;
+}
+
+ul {
+    margin: 0 0 1.25rem;
+    padding-left: 1.25rem;
+}

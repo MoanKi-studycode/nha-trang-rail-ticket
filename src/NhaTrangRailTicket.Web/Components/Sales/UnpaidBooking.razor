@@ -1,0 +1,37 @@
+@inject PaymentService Payments
+
+<article>
+    <h3>Mã đặt chỗ @Tickets[0].MaDatCho</h3>
+    <ul>
+        @foreach (var ticket in Tickets)
+        {
+            <li @key="ticket.MaVe">
+                <span>
+                    <strong>@ticket.HoTen</strong><br />
+                    Tàu @ticket.MacTau, toa @ticket.SoToa, chỗ @ticket.SoCho, @VietnameseFormat.Time(ticket.GioXuatPhat) ngày @VietnameseFormat.Date(ticket.NgayKhoiHanh)<br />
+                    @ticket.TenDoiTuong, giữ chỗ còn <Countdown ExpiresAtUtc="ticket.GiuTamHetHan" OnExpired="OnExpired" />
+                </span>
+                <span class="amount">@VietnameseFormat.Money(ticket.ThanhTien)</span>
+            </li>
+        }
+    </ul>
+    <PaymentMethodForm Amount="Tickets.Sum(ticket => ticket.ThanhTien)"
+                       RequestTransfer="() => Payments.CreateTransferRequestAsync(TicketIds)"
+                       Confirm="PayAsync" />
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<HeldTicket> Tickets { get; set; } = [];
+
+    [Parameter]
+    public EventCallback OnExpired { get; set; }
+
+    [Parameter]
+    public EventCallback<PaymentReceipt> OnPaid { get; set; }
+
+    private string[] TicketIds => [.. Tickets.Select(ticket => ticket.MaVe)];
+
+    private async Task PayAsync(PhuongThucTT method, string? reference) =>
+        await OnPaid.InvokeAsync(await Payments.PayAsync(new PaymentRequest(TicketIds, method, reference)));
+}

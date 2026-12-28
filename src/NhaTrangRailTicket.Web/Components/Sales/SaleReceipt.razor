@@ -1,0 +1,17 @@
+@using NhaTrangRailTicket.Web.Tickets
+
+<section class="receipt" role="status" aria-label="Bán vé thành công">
+    <h2>Đã thu @VietnameseFormat.Money(Receipt.SoTienThanhToan) bằng @VietnameseLabels.For(Receipt.PhuongThucTT)</h2>
+    <ul>
+        @foreach (var ticket in Receipt.Tickets)
+        {
+            <li>Vé @ticket.MaVe, mã tra cứu hóa đơn @ticket.MaTraCuuHoaDon</li>
+        }
+    </ul>
+    <a class="button-primary" href="@BoardingPassEndpoints.BuildUrl(Receipt.Tickets.Select(ticket => ticket.MaVe))" download>Tải thẻ lên tàu (PDF)</a>
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public PaymentReceipt Receipt { get; set; } = null!;
+}

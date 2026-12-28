@@ -23,6 +23,7 @@ public static class DependencyInjection
         services.AddScoped<PassengerService>();
         services.AddScoped<PricingService>();
         services.AddScoped<TicketIssuingService>();
+        services.AddScoped<HeldTicketService>();
         services.AddScoped<PaymentService>();
         services.AddScoped<BoardingPassService>();
         services.AddScoped<TicketPaymentRecorder>();

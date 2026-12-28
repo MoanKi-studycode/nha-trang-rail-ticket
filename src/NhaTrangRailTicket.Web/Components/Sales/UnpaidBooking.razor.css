@@ -1,0 +1,26 @@
+article {
+    background: var(--paper);
+    border-left: 4px solid var(--signal-amber);
+    margin-bottom: 1rem;
+    padding: 1rem 1.25rem;
+}
+
+ul {
+    list-style: none;
+    margin: 0 0 1rem;
+    padding: 0;
+}
+
+li {
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+    padding: 0.75rem 0;
+}
+
+.amount {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    white-space: nowrap;
+}

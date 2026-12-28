@@ -1,14 +1,13 @@
 using System.Globalization;
 using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Application.DTOs;
-using QRCoder;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 
 namespace NhaTrangRailTicket.Infrastructure.Pdf;
 
-internal sealed class QuestPdfTicketGenerator : ITicketPdfGenerator
+internal sealed class QuestPdfTicketGenerator(IQrCodeRenderer qrCodeRenderer) : ITicketPdfGenerator
 {
     private const string BundledFont = "Lato";
     private const float QrCodeSize = 130;
@@ -25,7 +24,7 @@ internal sealed class QuestPdfTicketGenerator : ITicketPdfGenerator
             }
         }).GeneratePdf();
 
-    private static void ComposePage(PageDescriptor page, BoardingPass boardingPass)
+    private void ComposePage(PageDescriptor page, BoardingPass boardingPass)
     {
         page.Size(PageSizes.A5.Landscape());
         page.Margin(24);
@@ -86,19 +85,12 @@ internal sealed class QuestPdfTicketGenerator : ITicketPdfGenerator
         }
     }
 
-    private static void ComposeQrCode(IContainer container, BoardingPass boardingPass) =>
+    private void ComposeQrCode(IContainer container, BoardingPass boardingPass) =>
         container.Column(column =>
         {
-            column.Item().Width(QrCodeSize).Height(QrCodeSize).Svg(CreateQrCodeSvg(boardingPass.ChuoiQRCode));
+            column.Item().Width(QrCodeSize).Height(QrCodeSize).Svg(qrCodeRenderer.RenderSvg(boardingPass.ChuoiQRCode));
             column.Item().PaddingTop(4).AlignCenter().Text(boardingPass.MaVe).FontSize(9);
         });
-
-    private static string CreateQrCodeSvg(string content)
-    {
-        using var qrCodeData = QRCodeGenerator.GenerateQrCode(content, QRCodeGenerator.ECCLevel.M);
-        using var qrCode = new SvgQRCode(qrCodeData);
-        return qrCode.GetGraphic(pixelsPerModule: 4);
-    }
 
     private static string FormatDeparture(BoardingPass boardingPass) =>
         string.Create(CultureInfo.InvariantCulture, $"{boardingPass.GioXuatPhat:HH\\:mm} ngày {boardingPass.NgayKhoiHanh:dd\\/MM\\/yyyy}");

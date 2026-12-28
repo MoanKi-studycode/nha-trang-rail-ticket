@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton<IActiveSeatConflictDetector, ActiveSeatConflictDetector>();
         services.AddSingleton<IPaymentGateway, MockPaymentGateway>();
         services.AddSingleton<IInvoiceService, MockInvoiceService>();
+        services.AddSingleton<IQrCodeRenderer, SvgQrCodeRenderer>();
         services.AddSingleton<ITicketPdfGenerator, QuestPdfTicketGenerator>();
         services.AddHostedService<SeatHoldExpiryService>();
 

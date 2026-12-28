@@ -1,0 +1,77 @@
+@using System.Text
+@inherits ServerActionComponent
+@inject IQrCodeRenderer QrCodes
+
+<form @onsubmit="ConfirmAsync">
+    <fieldset class="methods" disabled="@IsBusy">
+        <legend>Cách thu tiền</legend>
+        @foreach (var method in Enum.GetValues<PhuongThucTT>())
+        {
+            <label>
+                <input type="radio"
+                       name="@_groupName"
+                       checked="@(method == _method)"
+                       @onchange="() => _method = method" />
+                @VietnameseLabels.For(method)
+            </label>
+        }
+    </fieldset>
+
+    @if (_method == PhuongThucTT.ChuyenKhoanQR)
+    {
+        @if (_transfer is null)
+        {
+            <button type="button" class="button-plain" disabled="@IsBusy" @onclick="CreateTransferAsync">Tạo mã QR</button>
+        }
+        else
+        {
+            <div class="transfer">
+                <img src="@_qrImage" alt="Mã QR chuyển khoản giả lập" width="200" height="200" />
+                <p>
+                    Mời khách quét mã để chuyển <strong>@VietnameseFormat.Money(_transfer.SoTien)</strong>.<br />
+                    Mã tham chiếu @_transfer.MaThamChieuNH<br />
+                    Đây là mã giả lập, không chuyển tiền thật.
+                </p>
+            </div>
+        }
+    }
+
+    <ErrorNotice Message="@ErrorMessage" />
+
+    <button type="submit" class="button-primary" disabled="@(IsBusy || (_method == PhuongThucTT.ChuyenKhoanQR && _transfer is null))">
+        Đã nhận đủ @VietnameseFormat.Money(Amount)
+    </button>
+</form>
+
+@code {
+    private readonly string _groupName = $"cach-thu-tien-{Guid.NewGuid():N}";
+    private PhuongThucTT _method = PhuongThucTT.TienMat;
+    private BankTransferRequest? _transfer;
+    private string? _qrImage;
+
+    [Parameter, EditorRequired]
+    public decimal Amount { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<Task<BankTransferRequest>> RequestTransfer { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public Func<PhuongThucTT, string?, Task> Confirm { get; set; } = null!;
+
+    protected override void OnParametersSet()
+    {
+        if (_transfer is not null && _transfer.SoTien != Amount)
+        {
+            _transfer = null;
+        }
+    }
+
+    private Task CreateTransferAsync() => RunAsync(async () =>
+    {
+        _transfer = await RequestTransfer();
+        _qrImage = $"data:image/svg+xml;base64,{Convert.ToBase64String(Encoding.UTF8.GetBytes(QrCodes.RenderSvg(_transfer.QrContent)))}";
+    });
+
+    private Task ConfirmAsync() => RunAsync(() =>
+        Confirm(_method, _method == PhuongThucTT.ChuyenKhoanQR ? _transfer?.MaThamChieuNH : null));
+}
