@@ -1,0 +1,37 @@
+<div class="routes">
+    @foreach (var route in Trips.GroupBy(trip => (trip.NgayKhoiHanh, trip.GaDi, trip.GaDen)))
+    {
+        <section aria-label="@($"{route.Key.GaDi} đến {route.Key.GaDen} ngày {VietnameseFormat.Date(route.Key.NgayKhoiHanh)}")">
+            <h2><strong>@route.Key.GaDi đến @route.Key.GaDen</strong> @VietnameseFormat.Date(route.Key.NgayKhoiHanh)</h2>
+            <ul>
+                @foreach (var trip in route)
+                {
+                    var isSelected = trip.MaChuyenTau == SelectedTripId;
+                    <li>
+                        <a class="train @(isSelected ? "selected" : null)"
+                           href="@LinkToTrip(trip.MaChuyenTau)"
+                           aria-current="@(isSelected ? "true" : null)">
+                            <strong class="train-code">@trip.MacTau</strong>
+                            <span class="windscreen">
+                                <span class="departure"><span class="visually-hidden">Khởi hành </span>@VietnameseFormat.Time(trip.GioXuatPhat)</span>
+                                <span>@(trip.SoChoTrong == 0 ? "Hết chỗ" : $"Trống {trip.SoChoTrong} chỗ")</span>
+                                <span class="status">@(trip.DaKhoiHanh ? "Đã khởi hành" : trip.TrangThaiChuyen)</span>
+                            </span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<TripSummary> Trips { get; set; } = [];
+
+    [Parameter]
+    public string? SelectedTripId { get; set; }
+
+    [Parameter, EditorRequired]
+    public Func<string, string> LinkToTrip { get; set; } = null!;
+}

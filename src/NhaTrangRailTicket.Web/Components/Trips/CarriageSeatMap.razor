@@ -5,69 +5,81 @@
 @inject SeatStateNotifier Notifier
 @inject TimeProvider Clock
 
-<p>@PriceSummary</p>
-
-<ul class="legend" aria-label="Chú thích">
-    @foreach (var status in Enum.GetValues<TrangThaiCho>())
-    {
-        <li><span class="swatch @CssClass(status)"></span>@Label(status)</li>
-    }
-    @if (CanHold)
-    {
-        <li><span class="swatch seat-selected"></span>Đang chọn</li>
-    }
-</ul>
-
-@foreach (var tier in (Tiers ?? []).Reverse())
-{
-    <div class="tier" @key="tier.ViTriTang">
-        @if (Tiers!.Count > 1)
+<div class="layout">
+    <div class="carriage-body" role="region" aria-label="Sơ đồ chỗ trong toa" tabindex="0">
+        @if (IsSleeper)
         {
-            <h3>Tầng @tier.ViTriTang.TrimStart('T')</h3>
+            <div class="sleeper">
+                <ul class="tier-labels" aria-hidden="true">
+                    @foreach (var tier in Tiers!.Reverse())
+                    {
+                        <li>Tầng @TierNumber(tier)</li>
+                    }
+                </ul>
+                @foreach (var compartment in CarriageLayout.SplitIntoCompartments(Tiers!))
+                {
+                    <section class="compartment" aria-label="@($"Khoang {compartment.Number}")" @key="compartment.Number">
+                        <h3>Khoang @compartment.Number</h3>
+                        @foreach (var tier in compartment.TiersFromTop)
+                        {
+                            <ul class="berths" aria-label="@($"Tầng {TierNumber(tier)}")">
+                                @foreach (var seat in tier.Seats)
+                                {
+                                    <li @key="seat.MaCho">@RenderSeat(ApplyLatestState(seat))</li>
+                                }
+                            </ul>
+                        }
+                    </section>
+                }
+            </div>
         }
-        <ul class="seats">
-            @foreach (var seat in tier.Seats.Select(ApplyLatestState))
+        else
+        {
+            <ul class="cabin" style="--half: @ColumnsPerHalf">
+                @foreach (var seat in Seats)
+                {
+                    var isRightHalf = CarriageLayout.ColumnOf(seat.SoCho) > ColumnsPerHalf;
+                    <li class="@(isRightHalf ? "faces-left" : "faces-right")"
+                        style="@($"--column: {CarriageLayout.ColumnOf(seat.SoCho) + (isRightHalf ? 1 : 0)}; --row: {GridRowOf(seat)}")"
+                        @key="seat.MaCho">@RenderSeat(seat)</li>
+                }
+                <li class="partition partition-top" aria-hidden="true"></li>
+                <li class="partition partition-bottom" aria-hidden="true"></li>
+            </ul>
+        }
+    </div>
+
+    <div class="summary">
+        <p>@PriceSummary</p>
+        <ul class="legend" aria-label="Chú thích">
+            @foreach (var status in Enum.GetValues<TrangThaiCho>())
             {
-                <li @key="seat.MaCho">
-                    @if (CanHold && seat.TrangThaiCho == TrangThaiCho.Trong)
-                    {
-                        var isSelected = _selectedIds.Contains(seat.MaCho);
-                        <button type="button"
-                                class="seat @(isSelected ? "seat-selected" : CssClass(seat.TrangThaiCho))"
-                                aria-pressed="@(isSelected ? "true" : "false")"
-                                aria-label="@Describe(seat)"
-                                title="@Describe(seat)"
-                                disabled="@IsBusy"
-                                @onclick="() => Toggle(seat.MaCho)">
-                            @seat.SoCho
-                        </button>
-                    }
-                    else
-                    {
-                        <span class="seat @CssClass(seat.TrangThaiCho) @(OwnSeatIds.Contains(seat.MaCho) ? "seat-own" : null)"
-                              title="@Describe(seat)">
-                            <span class="visually-hidden">@Describe(seat)</span>
-                            <span aria-hidden="true">@seat.SoCho</span>
-                            @if (seat is { TrangThaiCho: TrangThaiCho.GiuTam, GiuTamHetHan: { } expiresAt })
-                            {
-                                <Countdown ExpiresAtUtc="expiresAt" OnExpired="StateHasChanged" />
-                            }
-                        </span>
-                    }
-                </li>
+                <li><span class="swatch @SwatchClass(status)"></span>@VietnameseLabels.For(status)</li>
+            }
+            @if (CanHold)
+            {
+                <li><span class="swatch swatch-selected"></span>Đang chọn</li>
             }
         </ul>
+        @if (CanHold)
+        {
+            <p class="selection" aria-live="polite">
+                @if (_selectedIds.Count == 0)
+                {
+                    <text>Bấm vào chỗ trống để chọn, có thể chọn nhiều chỗ.</text>
+                }
+                else
+                {
+                    <text>Chỗ <strong>@string.Join(", ", SelectedSeats.Select(seat => seat.SoCho))</strong><br />Giá gốc <strong>@VietnameseFormat.Money(SelectedSeats.Sum(seat => seat.DonGiaGoc))</strong></text>
+                }
+            </p>
+            <button type="button" class="button-primary" disabled="@(IsBusy || _selectedIds.Count == 0)" @onclick="HoldAsync">
+                @(_selectedIds.Count == 0 ? "Chọn chỗ để giữ" : $"Giữ {_selectedIds.Count} chỗ trong 10 phút")
+            </button>
+        }
+        <ErrorNotice Message="@ErrorMessage" />
     </div>
-}
-
-<ErrorNotice Message="@ErrorMessage" />
-
-@if (CanHold)
-{
-    <button type="button" class="button-primary" disabled="@(IsBusy || _selectedIds.Count == 0)" @onclick="HoldAsync">
-        @(_selectedIds.Count == 0 ? "Chọn chỗ để giữ" : $"Giữ {_selectedIds.Count} chỗ trong 10 phút")
-    </button>
-}
+</div>
 
 @code {
     private readonly HashSet<string> _selectedIds = [];
@@ -91,6 +103,12 @@
     public EventCallback<IReadOnlyList<(SeatDetail Seat, HeldSeat Hold)>> OnHeld { get; set; }
 
     private IEnumerable<SeatDetail> Seats => (Tiers ?? []).SelectMany(tier => tier.Seats).Select(ApplyLatestState);
+
+    private IEnumerable<SeatDetail> SelectedSeats => Seats.Where(seat => _selectedIds.Contains(seat.MaCho)).OrderBy(seat => seat.SoCho);
+
+    private bool IsSleeper => Tiers is { Count: > 1 };
+
+    private int ColumnsPerHalf => (CarriageLayout.CountColumns(Seats.Count()) + 1) / 2;
 
     private string PriceSummary
     {
@@ -184,22 +202,29 @@
         await OnHeld.InvokeAsync([.. result.HeldSeats.Select(hold => (requestedSeats[hold.MaCho], hold))]);
     });
 
-    private static string Describe(SeatDetail seat) =>
-        $"Chỗ {seat.SoCho}, {Label(seat.TrangThaiCho).ToLowerInvariant()}, {VietnameseFormat.Money(seat.DonGiaGoc)}";
+    private RenderFragment RenderSeat(SeatDetail seat) =>
+        @<SeatCell Seat="seat"
+                   CanSelect="CanHold && seat.TrangThaiCho == TrangThaiCho.Trong"
+                   IsSelected="_selectedIds.Contains(seat.MaCho)"
+                   IsOwn="OwnSeatIds.Contains(seat.MaCho)"
+                   IsDisabled="IsBusy"
+                   OnToggled="() => Toggle(seat.MaCho)"
+                   OnExpired="StateHasChanged" />;
 
-    private static string Label(TrangThaiCho status) => status switch
+    private static int GridRowOf(SeatDetail seat)
     {
-        TrangThaiCho.Trong => "Trống",
-        TrangThaiCho.GiuTam => "Giữ tạm",
-        TrangThaiCho.DaBan => "Đã bán",
-        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
-    };
+        var row = CarriageLayout.RowOf(seat.SoCho);
 
-    private static string CssClass(TrangThaiCho status) => status switch
+        return row > CarriageLayout.SeatsPerColumn / 2 ? row + 1 : row;
+    }
+
+    private static string TierNumber(SeatTier tier) => tier.ViTriTang.TrimStart('T');
+
+    private static string SwatchClass(TrangThaiCho status) => status switch
     {
-        TrangThaiCho.Trong => "seat-free",
-        TrangThaiCho.GiuTam => "seat-held",
-        _ => "seat-sold"
+        TrangThaiCho.Trong => "swatch-free",
+        TrangThaiCho.GiuTam => "swatch-held",
+        _ => "swatch-sold"
     };
 
     public void Dispose() => _subscription?.Dispose();

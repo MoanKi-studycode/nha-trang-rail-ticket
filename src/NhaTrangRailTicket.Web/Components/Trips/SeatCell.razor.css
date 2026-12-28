@@ -1,0 +1,54 @@
+.seat {
+    align-content: center;
+    border: 2px solid;
+    border-radius: 6px;
+    display: grid;
+    font-size: 1rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    height: 2.75rem;
+    justify-items: center;
+    line-height: 1.15;
+    padding: 0;
+    width: 2.75rem;
+}
+
+.seat ::deep .countdown {
+    font-size: 0.8125rem;
+    font-weight: 400;
+}
+
+.seat-free {
+    background: var(--paper);
+    border-color: var(--signal-green);
+    color: var(--signal-green);
+}
+
+button.seat-free:hover {
+    background: var(--signal-green);
+    color: var(--paper);
+}
+
+.seat-held {
+    background: var(--signal-amber);
+    border-color: var(--signal-amber);
+    color: var(--ink);
+}
+
+.seat-own {
+    outline: 3px solid var(--sea);
+    outline-offset: 1px;
+}
+
+.seat-selected {
+    background: var(--sea);
+    border-color: var(--sea);
+    color: var(--paper);
+}
+
+.seat-sold {
+    background: var(--line);
+    border-color: var(--line);
+    color: var(--ink);
+    text-decoration: line-through;
+}

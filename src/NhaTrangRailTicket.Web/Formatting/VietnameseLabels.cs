@@ -4,6 +4,14 @@ namespace NhaTrangRailTicket.Web.Formatting;
 
 public static class VietnameseLabels
 {
+    public static string For(TrangThaiCho status) => status switch
+    {
+        TrangThaiCho.Trong => "Trống",
+        TrangThaiCho.GiuTam => "Giữ tạm",
+        TrangThaiCho.DaBan => "Đã bán",
+        _ => throw new ArgumentOutOfRangeException(nameof(status), status, null)
+    };
+
     public static string For(PhuongThucTT method) => method switch
     {
         PhuongThucTT.TienMat => "Tiền mặt",
