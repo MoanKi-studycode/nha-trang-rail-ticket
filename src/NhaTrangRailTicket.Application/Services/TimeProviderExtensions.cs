@@ -14,4 +14,12 @@ public static class TimeProviderExtensions
         DateOnly.FromDateTime(ToVietnamTime(timeProvider.GetUtcNow().UtcDateTime));
 
     public static DateTime ToVietnamTime(DateTime utcTime) => utcTime.Add(VietnamUtcOffset);
+
+    public static (DateTime Start, DateTime End) GetUtcRangeOfVietnamDay(DateOnly date)
+    {
+        var start = date.ToDateTime(TimeOnly.MinValue);
+        return (ToUtcTime(start), ToUtcTime(start.AddDays(1)));
+    }
+
+    private static DateTime ToUtcTime(DateTime vietnamTime) => vietnamTime.Subtract(VietnamUtcOffset);
 }

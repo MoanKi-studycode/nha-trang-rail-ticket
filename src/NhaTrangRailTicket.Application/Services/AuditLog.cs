@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using NhaTrangRailTicket.Application.DTOs;
 using NhaTrangRailTicket.Domain.Entities;
 
 namespace NhaTrangRailTicket.Application.Services;
@@ -40,6 +41,19 @@ internal static class AuditLog
 
     public static TData? Read<TData>(string? json) =>
         json is null ? default : JsonSerializer.Deserialize<TData>(json, JsonOptions);
+
+    public static IReadOnlyList<AuditLogField> ReadFields(string? oldJson, string? newJson)
+    {
+        var oldValues = ReadValues(oldJson);
+        var newValues = ReadValues(newJson);
+
+        return [.. oldValues.Keys.Union(newValues.Keys)
+            .Select(column => new AuditLogField(column, oldValues.GetValueOrDefault(column), newValues.GetValueOrDefault(column)))];
+    }
+
+    private static Dictionary<string, string?> ReadValues(string? json) =>
+        (Read<Dictionary<string, JsonElement>>(json) ?? [])
+            .ToDictionary(pair => pair.Key, pair => pair.Value.ValueKind == JsonValueKind.Null ? null : pair.Value.ToString());
 
     private static string? Serialize(object? data) =>
         data is null ? null : JsonSerializer.Serialize(data, JsonOptions);

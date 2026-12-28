@@ -1,0 +1,115 @@
+@page "/audit-log"
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSupervisor)]
+@inject AuditLogQueryService AuditLogs
+@inject NavigationManager Navigation
+
+<PageTitle>Nhật ký – Ga Nha Trang</PageTitle>
+
+<h1>Nhật ký hệ thống</h1>
+
+<form method="get" action="/audit-log" class="search" data-enhance>
+    <label>
+        Hành động
+        <select name="hanhDong">
+            <option value="">Tất cả</option>
+            @foreach (var action in AuditLogQueryService.Actions)
+            {
+                <option value="@action" selected="@(action == HanhDong)">@action</option>
+            }
+        </select>
+    </label>
+    <label>
+        Ngày
+        <input type="date" name="ngay" value="@Ngay" />
+    </label>
+    <label>
+        Mã vé hoặc mã biên bản
+        <input name="ma" value="@Ma" maxlength="50" autocomplete="off" />
+    </label>
+    <button type="submit" class="button-primary">Lọc nhật ký</button>
+</form>
+
+@if (_page.Entries.Count == 0)
+{
+    <p class="notice">Không có dòng nhật ký nào khớp. Hãy bỏ bớt điều kiện hoặc chọn ngày khác.</p>
+}
+else
+{
+    <ul class="entries">
+        @foreach (var entry in _page.Entries)
+        {
+            <li @key="entry.Id">
+                <details>
+                    <summary>
+                        <span class="time">@VietnameseFormat.LocalTime(entry.ThoiGian)</span>
+                        <strong>@entry.HanhDong</strong>
+                        <span class="record">@entry.KhoaBanGhi</span>
+                        <span>@(entry.HoTenNV ?? "Hệ thống")</span>
+                        <span class="more">Chi tiết</span>
+                    </summary>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">Thông tin</th>
+                                    <th scope="col">Trước</th>
+                                    <th scope="col">Sau</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var field in entry.Fields)
+                                {
+                                    <tr class="@(field.GiaTriCu == field.GiaTriMoi ? null : "changed")">
+                                        <th scope="row">@AuditLogFormat.FieldName(field.TenCot)</th>
+                                        <td>@AuditLogFormat.FieldValue(field.TenCot, field.GiaTriCu)</td>
+                                        <td>@AuditLogFormat.FieldValue(field.TenCot, field.GiaTriMoi)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </details>
+            </li>
+        }
+    </ul>
+}
+
+@if (_page.Trang > 1 || _page.CoTrangSau)
+{
+    <nav class="pages" aria-label="Các trang nhật ký">
+        @if (_page.Trang > 1)
+        {
+            <a class="button-plain" href="@LinkTo(_page.Trang - 1)">Mới hơn</a>
+        }
+        <span>Trang @_page.Trang</span>
+        @if (_page.CoTrangSau)
+        {
+            <a class="button-plain" href="@LinkTo(_page.Trang + 1)">Cũ hơn</a>
+        }
+    </nav>
+}
+
+@code {
+    private AuditLogPage _page = new([], 1, false);
+
+    [SupplyParameterFromQuery]
+    private string? HanhDong { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Ngay { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Ma { get; set; }
+
+    [SupplyParameterFromQuery]
+    private string? Trang { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        DateOnly? date = DateOnly.TryParseExact(Ngay, "yyyy-MM-dd", out var parsedDate) ? parsedDate : null;
+        var page = int.TryParse(Trang, out var parsedPage) ? parsedPage : 1;
+        _page = await AuditLogs.SearchAsync(new AuditLogSearch(HanhDong, date, Ma, page));
+    }
+
+    private string LinkTo(int page) => Navigation.GetUriWithQueryParameter("trang", page);
+}

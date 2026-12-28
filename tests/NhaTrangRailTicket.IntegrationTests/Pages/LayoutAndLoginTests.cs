@@ -12,7 +12,7 @@ public partial class LayoutAndLoginTests
     private static readonly Dictionary<VaiTro, string[]> ExpectedMenu = new()
     {
         [VaiTro.NhanVienBanVe] = ["/trips", "/exchanges", "/shifts"],
-        [VaiTro.TrucBan] = ["/trips", "/exchanges", "/damaged-tickets"],
+        [VaiTro.TrucBan] = ["/trips", "/exchanges", "/damaged-tickets", "/audit-log"],
         [VaiTro.KeToan] = ["/shifts"]
     };
 
