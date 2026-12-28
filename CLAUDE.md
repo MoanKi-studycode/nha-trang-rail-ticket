@@ -67,6 +67,7 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - **Mã QR:** ảnh QR trên PDF và trên màn hình thanh toán đều vẽ qua `IQrCodeRenderer`.
 - **Trang `/exchanges`:** NV bán vé tra cứu vé (`TicketLookupService`), lập biên bản, xác nhận thu tiền hoặc thay vé mới; Trực ban chỉ thấy danh sách biên bản kèm nút duyệt, từ chối. Vé mới để đổi được lập ở `/trips`, chưa thu tiền, rồi chọn ở trang này. Danh sách lấy từ `ExchangeReturnQueryService`; biên bản bị từ chối đã xóa theo `BR-APP-04` nên không còn trong danh sách, chỉ còn trong `NHATKY_HETHONG`.
 - **Trang `/shifts`:** ca đang xem nằm trên URL (`ca`), mặc định là ca đang mở đầu tiên. Dữ liệu tải lúc prerender được giữ lại bằng `[PersistentState]` để không tải hai lần.
+- **Vé đã bán trong ca:** `ShiftTicketService` chỉ trả vé đã thu tiền trong ca của chính NV bán vé, kể cả vé đã hủy hoặc hỏng phôi. Kế toán không xem danh sách này vì có tên hành khách.
 - **Đăng nhập:** form POST tới `/auth/login` (`userName`, `password`, `returnUrl`) và `/auth/logout`, bắt buộc có antiforgery token; đăng nhập lỗi quay về `/login?error=<LoginStatus>`. Trang nghiệp vụ gắn `[Authorize(Policy = AuthorizationPolicies.Require...)]`.
 - **Truy cập dữ liệu trong service:** lấy `IAppDbContext` từ `IAppDbContextFactory`, mỗi thao tác một context, vì circuit Blazor sống lâu và có thể chạy nhiều thao tác cùng lúc.
 - **Real-time:** `SeatStateNotifier` là singleton in-memory phát sự kiện cho các circuit Blazor, nên chỉ đúng khi chạy một container `web`.

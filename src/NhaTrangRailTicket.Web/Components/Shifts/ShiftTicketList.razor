@@ -1,0 +1,63 @@
+@using NhaTrangRailTicket.Web.Tickets
+
+<section aria-label="Vé đã bán trong ca">
+    <h2>Vé đã bán trong ca</h2>
+    @if (Tickets.Count == 0)
+    {
+        <p class="notice">Ca này chưa bán vé nào.</p>
+    }
+    else
+    {
+        <p>@Summary</p>
+        <div class="table-scroll">
+            <table>
+                <thead>
+                    <tr>
+                        <th scope="col">Hành khách</th>
+                        <th scope="col">Chỗ</th>
+                        <th scope="col">Thu tiền</th>
+                        <th scope="col" class="amount">Thành tiền</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col"><span class="visually-hidden">In lại thẻ lên tàu</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ticket in Tickets)
+                    {
+                        <tr @key="ticket.MaVe" class="@(ticket.TrangThaiVe == TrangThaiVe.DaIn ? null : "void")">
+                            <th scope="row">@ticket.HoTen<small>@ticket.MaVe</small></th>
+                            <td>Tàu @ticket.MacTau, toa @ticket.SoToa, chỗ @ticket.SoCho<small>@VietnameseFormat.Time(ticket.GioXuatPhat) ngày @VietnameseFormat.Date(ticket.NgayKhoiHanh)</small></td>
+                            <td>@VietnameseLabels.For(ticket.PhuongThucTT)<small>@VietnameseFormat.LocalTime(ticket.ThoiGianGiaoDich)</small></td>
+                            <td class="amount">@VietnameseFormat.Money(ticket.ThanhTien)</td>
+                            <td>@VietnameseLabels.For(ticket.TrangThaiVe)</td>
+                            <td class="row-action">
+                                @if (ticket.TrangThaiVe == TrangThaiVe.DaIn)
+                                {
+                                    <a href="@BoardingPassEndpoints.BuildUrl([ticket.MaVe])" aria-label="@($"In lại thẻ lên tàu của {ticket.HoTen}, vé {ticket.MaVe}")" download>In lại (PDF)</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ShiftTicket> Tickets { get; set; } = [];
+
+    private string Summary
+    {
+        get
+        {
+            var validCount = Tickets.Count(ticket => ticket.TrangThaiVe == TrangThaiVe.DaIn);
+            var voidCount = Tickets.Count - validCount;
+
+            return voidCount == 0
+                ? $"{validCount} vé còn hiệu lực."
+                : $"{validCount} vé còn hiệu lực, {voidCount} vé đã hủy hoặc hỏng phôi.";
+        }
+    }
+}

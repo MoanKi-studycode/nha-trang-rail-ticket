@@ -34,12 +34,16 @@ public partial class ShiftsPageTests
         Assert.Equal(["250.000 đ", "250.000 đ", "225.000 đ"], PaymentAmount().Matches(page).Select(match => match.Groups[1].Value).Order().Reverse());
         Assert.Contains("15:00 01/01/2026", page);
         Assert.Contains("Chốt ca", page);
+        Assert.DoesNotContain("Vé đã bán trong ca", page);
 
         using var seller = await site.SignInAsync(VaiTro.NhanVienBanVe);
         var sellerPage = await ReadTextAsync(await seller.GetAsync($"/shifts?ca={shiftId}"));
         Assert.Contains("725.000 đ", sellerPage);
         Assert.DoesNotContain("Chốt ca", sellerPage);
         Assert.DoesNotContain("Mở ca</button>", sellerPage);
+        Assert.Contains("2 vé còn hiệu lực, 1 vé đã hủy hoặc hỏng phôi.", sellerPage);
+        Assert.Equal(2, ReprintLink().Count(sellerPage));
+        Assert.DoesNotContain($"/boarding-passes?ve={returnedTicket}", sellerPage);
     }
 
     [SqlServerFact]
@@ -61,6 +65,9 @@ public partial class ShiftsPageTests
 
     [GeneratedRegex("<tr[^>]*><th scope=\"row\"[^>]*>[^<]+</th><td[^>]*>([^<]+)</td></tr>")]
     private static partial Regex SettlementAmount();
+
+    [GeneratedRegex("href=\"/boarding-passes\\?ve=")]
+    private static partial Regex ReprintLink();
 
     [GeneratedRegex("<td class=\"amount\"[^>]*>([^<]+)</td>")]
     private static partial Regex PaymentAmount();
