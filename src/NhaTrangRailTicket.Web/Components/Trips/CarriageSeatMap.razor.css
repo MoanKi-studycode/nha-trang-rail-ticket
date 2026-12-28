@@ -2,7 +2,7 @@
     align-items: start;
     display: grid;
     gap: 1.5rem;
-    grid-template-columns: minmax(0, 1fr) 16rem;
+    grid-template-columns: minmax(0, 1fr) 14.5rem;
 }
 
 .carriage-body {
@@ -10,7 +10,7 @@
     border: 3px solid var(--sea);
     border-radius: 1.25rem;
     overflow-x: auto;
-    padding: 1.5rem;
+    padding: 1.5rem 1rem;
     position: relative;
 }
 
