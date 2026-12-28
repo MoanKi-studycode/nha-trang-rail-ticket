@@ -14,6 +14,7 @@ public class ShiftService(
     IValidator<OpenShiftRequest> validator,
     TimeProvider timeProvider)
 {
+    public const int MaxListedShifts = 30;
     private static readonly TimeSpan SmallestStoredInterval = TimeSpan.FromSeconds(1);
 
     public async Task<string> OpenAsync(OpenShiftRequest request, CancellationToken cancellationToken = default)
@@ -59,6 +60,28 @@ public class ShiftService(
             .FirstOrDefaultAsync(cancellationToken);
 
         return shiftId is null ? null : await CreateReportAsync(context, shiftId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ShiftSummary>> GetRecentAsync(CancellationToken cancellationToken = default)
+    {
+        var employee = await currentEmployee.RequireRoleAsync(VaiTro.NhanVienBanVe, VaiTro.KeToan);
+        await using var context = await contextFactory.CreateAsync(cancellationToken);
+
+        return await context.CaTruc
+            .Where(shift => employee.VaiTro == VaiTro.KeToan || shift.MaNV_BanVe == employee.MaNhanVien)
+            .OrderByDescending(shift => shift.TrangThaiChotCa == TrangThaiChotCa.DangMo)
+            .ThenByDescending(shift => shift.GioBatDau)
+            .ThenBy(shift => shift.MaCaTruc)
+            .Take(MaxListedShifts)
+            .Select(shift => new ShiftSummary(
+                shift.MaCaTruc,
+                shift.TenCa,
+                shift.NgayTruc,
+                shift.NhanVienBanVe.HoTenNV,
+                shift.GioBatDau,
+                shift.GioKetThuc,
+                shift.TrangThaiChotCa))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<ShiftReport> GetReportAsync(string shiftId, CancellationToken cancellationToken = default)

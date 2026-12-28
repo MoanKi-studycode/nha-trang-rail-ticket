@@ -5,13 +5,14 @@ using Microsoft.AspNetCore.Hosting;
 using NhaTrangRailTicket.Domain.Enums;
 using NhaTrangRailTicket.Infrastructure.Persistence.Seed;
 using NhaTrangRailTicket.IntegrationTests.Persistence;
+using NhaTrangRailTicket.IntegrationTests.Seats;
 using NhaTrangRailTicket.IntegrationTests.Support;
 using NhaTrangRailTicket.Web;
 using NhaTrangRailTicket.Web.Security;
 
 namespace NhaTrangRailTicket.IntegrationTests.Pages;
 
-internal sealed partial class WebTestSite(TemporaryDatabase database, WebApplication app) : IAsyncDisposable
+internal sealed partial class WebTestSite(WebApplication app, IAsyncDisposable? ownedDatabase) : IAsyncDisposable
 {
     public static async Task<WebTestSite> StartAsync()
     {
@@ -21,6 +22,13 @@ internal sealed partial class WebTestSite(TemporaryDatabase database, WebApplica
             await DemoDataSeeder.SeedAsync(context, TimeProvider.System);
         }
 
+        return await StartAsync(database, TimeProvider.System, database);
+    }
+
+    public static Task<WebTestSite> StartAsync(SeatTestContext seats) => StartAsync(seats.Database, seats.Clock, null);
+
+    private static async Task<WebTestSite> StartAsync(TemporaryDatabase database, TimeProvider clock, IAsyncDisposable? ownedDatabase)
+    {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
             ApplicationName = typeof(WebPipeline).Assembly.GetName().Name,
@@ -28,13 +36,13 @@ internal sealed partial class WebTestSite(TemporaryDatabase database, WebApplica
             EnvironmentName = "Test"
         });
         builder.WebHost.UseUrls("http://127.0.0.1:0");
-        builder.Services.AddRailTicketServices(database, TimeProvider.System).AddRailTicketWeb();
+        builder.Services.AddRailTicketServices(database, clock).AddRailTicketWeb();
 
         var app = builder.Build();
         app.UseRailTicketWeb();
         await app.StartAsync();
 
-        return new WebTestSite(database, app);
+        return new WebTestSite(app, ownedDatabase);
     }
 
     public HttpClient CreateClient() => new(new HttpClientHandler { CookieContainer = new CookieContainer() })
@@ -86,7 +94,10 @@ internal sealed partial class WebTestSite(TemporaryDatabase database, WebApplica
     public async ValueTask DisposeAsync()
     {
         await app.DisposeAsync();
-        await database.DisposeAsync();
+        if (ownedDatabase is not null)
+        {
+            await ownedDatabase.DisposeAsync();
+        }
     }
 
     [GeneratedRegex("""<input type="hidden" name="(?<name>[^"]+)" value="(?<value>[^"]*)" */?>""")]

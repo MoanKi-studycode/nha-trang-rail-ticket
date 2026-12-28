@@ -35,6 +35,8 @@ public sealed class SeatTestContext : IAsyncDisposable
 
     public ServiceProvider Services { get; }
 
+    public TemporaryDatabase Database => _database;
+
     public SeatStateNotifier Notifier => Services.GetRequiredService<SeatStateNotifier>();
 
     public static async Task<SeatTestContext> CreateAsync(
