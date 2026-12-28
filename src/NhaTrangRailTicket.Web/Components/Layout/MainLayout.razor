@@ -1,6 +1,12 @@
 @inherits LayoutComponentBase
 
-<main>
+<AuthorizeView>
+    <Authorized>
+        <SiteHeader Employee="EmployeePrincipal.Read(context.User)" />
+    </Authorized>
+</AuthorizeView>
+
+<main class="page">
     @Body
 </main>
 

@@ -1,0 +1,27 @@
+@if (Employee is not null)
+{
+    <header class="site-header">
+        <a class="station-sign" href="/">Ga Nha Trang</a>
+        <nav class="site-nav" aria-label="Chức năng">
+            @foreach (var item in RoleMenu.For(Employee.VaiTro))
+            {
+                <NavLink href="@item.Path">@item.Label</NavLink>
+            }
+        </nav>
+        <div class="signed-in">
+            <div>
+                <strong>@Employee.HoTenNV</strong>
+                <span>@RoleMenu.DisplayName(Employee.VaiTro)</span>
+            </div>
+            <form method="post" action="@AuthEndpoints.LogoutPath">
+                <AntiforgeryToken />
+                <button type="submit" class="button-on-dark">Đăng xuất</button>
+            </form>
+        </div>
+    </header>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public AuthenticatedEmployee? Employee { get; set; }
+}

@@ -1,0 +1,60 @@
+@page "/login"
+@inject NavigationManager Navigation
+
+<PageTitle>Đăng nhập – Ga Nha Trang</PageTitle>
+
+<div class="login">
+    <p class="station-sign station-sign-large">Ga Nha Trang</p>
+    <h1>Đăng nhập quầy vé</h1>
+
+    @if (ErrorMessage is not null)
+    {
+        <p class="notice notice-error" role="alert">@ErrorMessage</p>
+    }
+
+    <form method="post" action="@AuthEndpoints.LoginPath" class="stacked-form">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@ReturnUrl" />
+        <label>
+            Tên đăng nhập
+            <input name="userName" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus />
+        </label>
+        <label>
+            Mật khẩu
+            <input name="password" type="password" autocomplete="current-password" required />
+        </label>
+        <button type="submit" class="button-primary">Đăng nhập</button>
+    </form>
+</div>
+
+@code {
+    [CascadingParameter]
+    private Task<AuthenticationState> AuthenticationState { get; set; } = null!;
+
+    [SupplyParameterFromQuery(Name = AuthEndpoints.ErrorParameter)]
+    private string? Error { get; set; }
+
+    [SupplyParameterFromQuery(Name = AuthEndpoints.ReturnUrlParameter)]
+    private string? ReturnUrl { get; set; }
+
+    private string? ErrorMessage => Error switch
+    {
+        nameof(LoginStatus.InvalidCredentials) =>
+            $"Tên đăng nhập hoặc mật khẩu không đúng. Nhập sai {AuthService.MaxFailedAttempts} lần liên tiếp thì tài khoản bị khóa {AuthService.LockoutDuration.TotalMinutes} phút.",
+        nameof(LoginStatus.LockedOut) =>
+            $"Tài khoản đang bị khóa vì nhập sai mật khẩu {AuthService.MaxFailedAttempts} lần. Thời gian khóa là {AuthService.LockoutDuration.TotalMinutes} phút, hãy thử lại sau.",
+        nameof(LoginStatus.NotWorking) =>
+            "Tài khoản này không ở trạng thái đang làm việc nên không đăng nhập được.",
+        AuthEndpoints.ExpiredFormError =>
+            "Trang đăng nhập đã mở quá lâu. Hãy nhập lại để đăng nhập.",
+        _ => null
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await AuthenticationState).User.Identity?.IsAuthenticated == true)
+        {
+            Navigation.NavigateTo("/");
+        }
+    }
+}
