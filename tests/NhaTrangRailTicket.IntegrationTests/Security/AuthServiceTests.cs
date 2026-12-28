@@ -91,7 +91,7 @@ public class AuthServiceTests
     {
         await using var database = await TemporaryDatabase.CreateFromMigrationsAsync();
         await using var context = database.CreateContext();
-        await DemoDataSeeder.SeedAsync(context);
+        await DemoDataSeeder.SeedAsync(context, TimeProvider.System);
         var employees = await context.NhanVien.AsNoTracking().ToListAsync();
 
         Assert.Equal(Enum.GetValues<VaiTro>(), employees.Select(employee => employee.VaiTro).Order());

@@ -17,9 +17,14 @@ public sealed class SeatTestContext : IAsyncDisposable
     public const string CarriageId = "SE2-01";
     private readonly TemporaryDatabase _database;
 
-    private SeatTestContext(TemporaryDatabase database, VaiTro? signedInRole, Action<IServiceCollection>? configureServices)
+    private SeatTestContext(
+        TemporaryDatabase database,
+        AdjustableTimeProvider clock,
+        VaiTro? signedInRole,
+        Action<IServiceCollection>? configureServices)
     {
         _database = database;
+        Clock = clock;
         Employee = new SignedInEmployee(signedInRole);
         var services = new ServiceCollection()
             .AddRailTicketServices(database, Clock)
@@ -28,7 +33,7 @@ public sealed class SeatTestContext : IAsyncDisposable
         Services = services.BuildServiceProvider();
     }
 
-    public AdjustableTimeProvider Clock { get; } = new();
+    public AdjustableTimeProvider Clock { get; }
 
     public SignedInEmployee Employee { get; }
 
@@ -42,8 +47,9 @@ public sealed class SeatTestContext : IAsyncDisposable
     {
         var database = await TemporaryDatabase.CreateFromMigrationsAsync();
         await using var context = database.CreateContext();
-        await DemoDataSeeder.SeedAsync(context);
-        return new SeatTestContext(database, signedInRole, configureServices);
+        var clock = new AdjustableTimeProvider();
+        await DemoDataSeeder.SeedAsync(context, clock);
+        return new SeatTestContext(database, clock, signedInRole, configureServices);
     }
 
     public AppDbContext CreateDbContext() => _database.CreateContext();
