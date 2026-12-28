@@ -37,6 +37,8 @@ public static class DependencyInjection
     public static async Task SeedDemoDataAsync(this IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();
-        await DemoDataSeeder.SeedAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        await DemoDataSeeder.SeedAsync(
+            scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+            scope.ServiceProvider.GetRequiredService<TimeProvider>());
     }
 }

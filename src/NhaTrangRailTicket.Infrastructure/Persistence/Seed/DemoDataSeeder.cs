@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using NhaTrangRailTicket.Domain.Entities;
@@ -10,7 +11,8 @@ public static class DemoDataSeeder
 {
     public const string DemoPassword = "Demo@123456";
     private const int VietnamUtcOffsetHours = 7;
-    private const int DaysUntilFirstDeparture = 7;
+    private const int DaysUntilNewDeparture = 7;
+    private const int MinimumDaysUntilNextDeparture = 2;
 
     private sealed record TripSeed(string TrainCode, string From, string To, TimeOnly DepartureTime);
 
@@ -31,31 +33,43 @@ public static class DemoDataSeeder
         new(3, "Khoang 6", 42, 3, 380_000m)
     ];
 
-    public static async Task SeedAsync(AppDbContext context)
+    public static async Task SeedAsync(AppDbContext context, TimeProvider timeProvider)
     {
-        await AddMissingTripsAsync(context);
+        await AddUpcomingTripsAsync(context, timeProvider);
         await AddMissingDiscountPoliciesAsync(context);
         await AddMissingEmployeesAsync(context);
         await context.SaveChangesAsync();
     }
 
-    private static async Task AddMissingTripsAsync(AppDbContext context)
+    private static async Task AddUpcomingTripsAsync(AppDbContext context, TimeProvider timeProvider)
     {
-        var departureDate = DateOnly
-            .FromDateTime(DateTime.UtcNow.AddHours(VietnamUtcOffsetHours))
-            .AddDays(DaysUntilFirstDeparture);
-        var existingIds = await context.ChuyenTau.Select(trip => trip.MaChuyenTau).ToListAsync();
+        var today = DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime.AddHours(VietnamUtcOffsetHours));
+        var earliestUsefulDate = today.AddDays(MinimumDaysUntilNextDeparture);
+        var newDepartureDate = today.AddDays(DaysUntilNewDeparture);
+        var existingTrips = await context.ChuyenTau
+            .Select(trip => new { trip.MaChuyenTau, trip.MacTau, trip.NgayKhoiHanh })
+            .ToListAsync();
 
-        context.ChuyenTau.AddRange(Trips
-            .Where(seed => !existingIds.Contains(seed.TrainCode))
-            .Select(seed => CreateTrip(seed, departureDate)));
+        foreach (var seed in Trips)
+        {
+            if (existingTrips.Any(trip => trip.MacTau == seed.TrainCode && trip.NgayKhoiHanh >= earliestUsefulDate))
+            {
+                continue;
+            }
+
+            var isFirstTrip = existingTrips.All(trip => trip.MaChuyenTau != seed.TrainCode);
+            var tripId = isFirstTrip
+                ? seed.TrainCode
+                : string.Create(CultureInfo.InvariantCulture, $"{seed.TrainCode}-{newDepartureDate:yyMMdd}");
+            context.ChuyenTau.Add(CreateTrip(tripId, seed, newDepartureDate));
+        }
     }
 
-    private static ChuyenTau CreateTrip(TripSeed seed, DateOnly departureDate)
+    private static ChuyenTau CreateTrip(string tripId, TripSeed seed, DateOnly departureDate)
     {
         var trip = new ChuyenTau
         {
-            MaChuyenTau = seed.TrainCode,
+            MaChuyenTau = tripId,
             MacTau = seed.TrainCode,
             GaDi = seed.From,
             GaDen = seed.To,
