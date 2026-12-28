@@ -1,0 +1,32 @@
+@if (HeldTickets.Count == 0)
+{
+    <p class="notice">
+        Chưa có vé mới nào đang giữ. Hãy <a href="/trips">chọn chỗ và lập vé mới</a>, chưa thu tiền, rồi quay lại trang này.
+    </p>
+}
+else
+{
+    <label class="picker">
+        Vé mới
+        <select value="@TicketId" @onchange="change => TicketIdChanged.InvokeAsync(change.Value as string)">
+            <option value="">Chọn vé mới đang giữ</option>
+            @foreach (var ticket in HeldTickets)
+            {
+                <option value="@ticket.MaVe">
+                    @ticket.HoTen, tàu @ticket.MacTau ngày @VietnameseFormat.Date(ticket.NgayKhoiHanh), toa @ticket.SoToa, chỗ @ticket.SoCho, @VietnameseFormat.Money(ticket.ThanhTien)
+                </option>
+            }
+        </select>
+    </label>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<HeldTicket> HeldTickets { get; set; } = [];
+
+    [Parameter]
+    public string? TicketId { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> TicketIdChanged { get; set; }
+}

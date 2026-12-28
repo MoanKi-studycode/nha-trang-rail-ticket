@@ -1,0 +1,70 @@
+@page "/exchanges"
+@attribute [Authorize(Policy = AuthorizationPolicies.RequireSellerOrSupervisor)]
+@rendermode InteractiveServer
+@inherits ServerActionComponent
+@inject ExchangeReturnQueryService Records
+@inject HeldTicketService HeldTickets
+@inject ICurrentEmployeeAccessor CurrentEmployee
+
+<PageTitle>Đổi / trả vé – Ga Nha Trang</PageTitle>
+
+<h1>Đổi / trả vé</h1>
+
+@if (RecentRecords is not null && IsSeller)
+{
+    <TicketLookup HeldTickets="NewTicketChoices ?? []" OnSubmitted="ReloadAsync" />
+}
+
+<ErrorNotice Message="@ErrorMessage" />
+
+@if (RecentRecords is not null)
+{
+    <section aria-label="Danh sách biên bản">
+        <div class="list-heading">
+            <h2>@(IsSeller ? "Biên bản bạn đã lập" : "Biên bản cần duyệt và đã duyệt")</h2>
+            <button type="button" class="button-plain" disabled="@IsBusy" @onclick="() => RunAsync(ReloadAsync)">Cập nhật danh sách</button>
+        </div>
+        @if (RecentRecords.Count == 0)
+        {
+            <p class="notice">Chưa có biên bản đổi, trả vé nào.</p>
+        }
+        @foreach (var record in RecentRecords)
+        {
+            <ExchangeReturnCard @key="record.MaBienBan"
+                                Record="record"
+                                IsSeller="IsSeller"
+                                HeldTickets="NewTicketChoices ?? []"
+                                OnChanged="ReloadAsync" />
+        }
+        @if (RecentRecords.Count == ExchangeReturnQueryService.MaxListedRecords)
+        {
+            <p>Chỉ hiện @ExchangeReturnQueryService.MaxListedRecords biên bản, ưu tiên biên bản chờ duyệt rồi tới biên bản mới nhất.</p>
+        }
+    </section>
+}
+
+@code {
+    [PersistentState]
+    public IReadOnlyList<ExchangeReturnRecord>? RecentRecords { get; set; }
+
+    [PersistentState]
+    public IReadOnlyList<HeldTicket>? NewTicketChoices { get; set; }
+
+    [PersistentState]
+    public bool IsSeller { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (RecentRecords is null)
+        {
+            await RunAsync(ReloadAsync);
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        IsSeller = (await CurrentEmployee.GetAsync())?.VaiTro == VaiTro.NhanVienBanVe;
+        NewTicketChoices = IsSeller ? await HeldTickets.GetMineAsync() : [];
+        RecentRecords = await Records.GetRecentAsync();
+    }
+}

@@ -1,0 +1,29 @@
+<table>
+    <tbody>
+        <tr><th scope="row">Giá vé cũ</th><td>@VietnameseFormat.Money(TicketPrice)</td></tr>
+        <tr><th scope="row">Khấu trừ</th><td>@VietnameseFormat.Money(Deduction)</td></tr>
+        <tr class="total"><th scope="row">Hoàn tiền mặt cho khách</th><td>@VietnameseFormat.Money(Refund)</td></tr>
+        @if (NewTicketPrice is { } newPrice)
+        {
+            <tr><th scope="row">Giá vé mới</th><td>@VietnameseFormat.Money(newPrice)</td></tr>
+            <tr>
+                <th scope="row">@(newPrice >= Refund ? "Khách bù thêm" : "Khách nhận lại")</th>
+                <td>@VietnameseFormat.Money(Math.Abs(newPrice - Refund))</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    [Parameter, EditorRequired]
+    public decimal TicketPrice { get; set; }
+
+    [Parameter, EditorRequired]
+    public decimal Deduction { get; set; }
+
+    [Parameter, EditorRequired]
+    public decimal Refund { get; set; }
+
+    [Parameter]
+    public decimal? NewTicketPrice { get; set; }
+}

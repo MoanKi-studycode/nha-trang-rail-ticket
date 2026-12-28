@@ -1,0 +1,11 @@
+<span class="ticket-line">
+    <strong>@Ticket.HoTen</strong><br />
+    Tàu @Ticket.MacTau từ @Ticket.GaDi đến @Ticket.GaDen, @VietnameseFormat.Time(Ticket.GioXuatPhat) ngày @VietnameseFormat.Date(Ticket.NgayKhoiHanh)<br />
+    Toa @Ticket.SoToa, chỗ @Ticket.SoCho, @Ticket.TenDoiTuong.ToLowerInvariant(), @VietnameseFormat.Money(Ticket.ThanhTien)<br />
+    Vé @Ticket.MaVe, @VietnameseLabels.For(Ticket.TrangThaiVe).ToLowerInvariant()
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public TicketDetails Ticket { get; set; } = null!;
+}

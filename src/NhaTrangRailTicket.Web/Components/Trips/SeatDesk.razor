@@ -31,6 +31,7 @@
 {
     <section aria-label="Vé chờ thu tiền">
         <h2>Vé chờ thu tiền</h2>
+        <p>Nếu đây là vé mới để đổi cho khách, đừng thu tiền ở đây mà sang trang <a href="/exchanges">Đổi / trả vé</a>.</p>
         @foreach (var booking in _heldTickets.GroupBy(ticket => ticket.MaDatCho))
         {
             <UnpaidBooking @key="booking.Key" Tickets="[.. booking]" OnExpired="ReloadHeldTicketsAsync" OnPaid="ShowReceiptAsync" />

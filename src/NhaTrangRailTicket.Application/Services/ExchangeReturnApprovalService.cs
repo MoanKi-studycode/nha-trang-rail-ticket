@@ -90,7 +90,8 @@ public class ExchangeReturnApprovalService(
         CancellationToken cancellationToken)
     {
         var newTicket = await pending.RequireSellableNewTicketAsync(context, now, cancellationToken);
-        var confirmation = await FindPaymentConfirmationAsync(context, pending.Record.MaBienBan, cancellationToken);
+        var confirmations = await context.FindLatestPaymentConfirmationsAsync([pending.Record.MaBienBan], cancellationToken);
+        var confirmation = confirmations.GetValueOrDefault(pending.Record.MaBienBan);
         if (confirmation?.MaVeMoi != newTicket.MaVe)
         {
             throw new BusinessRuleException(BusinessError.ExchangePaymentNotConfirmed, "Nhân viên bán vé chưa xác nhận cách thu tiền vé mới.");
@@ -105,22 +106,6 @@ public class ExchangeReturnApprovalService(
             confirmation.MaThamChieuNH,
             now,
             cancellationToken);
-    }
-
-    private static async Task<ExchangePaymentConfirmation?> FindPaymentConfirmationAsync(
-        IAppDbContext context,
-        string recordId,
-        CancellationToken cancellationToken)
-    {
-        var latestConfirmation = await context.NhatKyHeThong
-            .Where(entry => entry.HanhDong == AuditLog.ExchangePaymentConfirmed
-                && entry.TenBang == AuditLog.ExchangeReturnTable
-                && entry.KhoaBanGhi == recordId)
-            .OrderByDescending(entry => entry.Id)
-            .Select(entry => entry.DuLieuMoi)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return AuditLog.Read<ExchangePaymentConfirmation>(latestConfirmation);
     }
 
     private static async Task EnsureEnoughCashAsync(
