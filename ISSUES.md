@@ -172,3 +172,33 @@ Tài liệu backlog chuẩn để tạo trực tiếp **GitHub Issues** (hoặc 
 - **Phụ thuộc:** `#23`
 - **Phạm vi:** Viết hướng dẫn chạy 1 lệnh `docker compose up --build`, liệt kê tài khoản demo giả, ảnh chụp màn hình chính, tạo tag release `v1.0.0`.
 - **Tiêu chí hoàn thành:** Thành viên clone repo vào máy sạch chạy lên hệ thống thành công chỉ theo `README.md`.
+
+---
+
+## Phase 5 — Hoàn thiện theo PRD (`v1.1.0`)
+
+### `#51` — Pipeline kiểm tra tự động cho mọi Pull Request
+- **Phạm vi:** Tách CI thành các bước chạy song song, check `build-test` tổng hợp kết quả.
+- **Tiêu chí hoàn thành:** Một bước hỏng thì không merge được PR.
+
+### `#52` — Mã loại toa và đoàn tàu mẫu theo quy ước đường sắt
+- **Phạm vi:** Toa đánh số thứ tự kèm mã loại toa (`NML56`, `BnL42`, `AnL28`, `HC`, `CV`), không đổi PDM.
+- **Tiêu chí hoàn thành:** Mã toa hiện trên trang đặt vé và thẻ lên tàu; toa hàng ăn, toa công vụ không bán chỗ.
+
+### `#53` — Thiết kế lại trang đặt vé
+- **Phụ thuộc:** `#52`
+- **Phạm vi:** Chọn tàu theo chiều đi, đoàn tàu đúng thứ tự toa, sơ đồ ghế có lối đi, sơ đồ giường theo khoang và tầng.
+- **Tiêu chí hoàn thành:** Giữ chỗ, đếm ngược và cập nhật real-time vẫn hoạt động.
+
+### `#54` — Xem vé đã bán trong ca
+- **Phạm vi:** Nhân viên bán vé xem vé đã thu tiền trong ca của mình và in lại thẻ lên tàu.
+- **Tiêu chí hoàn thành:** Không xem được vé trong ca của nhân viên khác.
+
+### `#55` — Ghi nhận phôi vé hỏng và cấp vé thay thế
+- **Phụ thuộc:** `#54`
+- **Phạm vi:** Trực ban ghi nhận phôi hỏng, hệ thống lập ngay vé thay thế theo `BR-APP-08`.
+- **Tiêu chí hoàn thành:** Tiền trong ca không đổi, `SoLuongVeHong` tăng 1, có dòng trong `NHATKY_HETHONG`.
+
+### `#56` — Trang nhật ký hệ thống cho Trực ban
+- **Phạm vi:** Xem `NHATKY_HETHONG`, lọc theo hành động, ngày và mã bản ghi.
+- **Tiêu chí hoàn thành:** Chỉ xem, không sửa; vai trò khác nhận 403.

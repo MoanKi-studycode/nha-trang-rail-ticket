@@ -82,7 +82,7 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 |---|---|
 | [PRD.md](PRD.md) | Yêu cầu và quy tắc nghiệp vụ |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Kiến trúc và công nghệ |
-| [ISSUES.md](ISSUES.md) | Kế hoạch 24 issue |
+| [ISSUES.md](ISSUES.md) | Kế hoạch issue theo từng phase |
 | [docs/database](docs/database) | PDM đã nộp giảng viên, không thay đổi |
 | [SECURITY.md](SECURITY.md) | Quy tắc bảo mật và cách báo lỗ hổng |
 | [CLAUDE.md](CLAUDE.md), [AGENTS.md](AGENTS.md) | Quy tắc cho AI agent |
@@ -116,8 +116,8 @@ dotnet test --no-build -c Release
    git switch -c feat/11-giu-cho
    ```
 
-3. Chạy build và test trước khi push.
-4. Push nhánh, mở Pull Request có `Closes #11`, kéo issue sang `In Review`.
+3. Chạy `dotnet format`, build và test trước khi push.
+4. Push nhánh, mở Pull Request có `Closes #11`, tiêu đề dạng `feat: giữ chỗ 10 phút`, kéo issue sang `In Review`. CI tự kiểm tra quy tắc repo, định dạng code, lỗ hổng NuGet, unit test, integration test và chạy thử bằng Docker.
 5. Tự xem lại toàn bộ diff và xử lý mọi nhận xét. CI xanh thì **Squash and merge**, rồi kéo issue sang `Done`.
 
 Bị vướng thì kéo issue sang `Blocked` và ghi lý do trong issue. Không ai push thẳng vào `main`, kể cả chủ repo.

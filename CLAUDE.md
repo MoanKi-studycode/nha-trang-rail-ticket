@@ -94,7 +94,8 @@ Tài liệu điều phối cho agent chính **Claude Code**. Mọi yêu cầu s�
 - `IntegrationTests` cần biến môi trường `NTRT_TEST_SQLSERVER` (connection string tới SQL Server, không cần `Database`); thiếu biến này thì test bị bỏ qua. CI tự bật SQL Server từ `docker-compose.yml` nên chạy đủ các test này. Mỗi test tự tạo và xóa CSDL tạm `NTRT_Test_*`. `SchemaMatchesPdmTests` so CSDL tạo từ migration với CSDL tạo từ file PDM.
 - `SourceRuleTests` làm hỏng build khi có comment trong mã nguồn, có SQL ghép từ chuỗi (`FromSqlRaw`, `SqlCommand`...) hoặc trang nghiệp vụ thiếu `[Authorize]`. `FullShiftTests` chạy liền một ca: giành chỗ, bán, trả, đổi, từ chối, đối soát, chốt ca.
 - Giá trị trạng thái tiếng Việt trong CSDL chỉ khai báo ở `DatabaseValues`; code nghiệp vụ dùng enum trong `Domain/Enums`.
-- CI (`.github/workflows/dotnet-ci.yml`, check `build-test`) luôn kiểm tra SHA256 của file PDM; chỉ restore/build/test khi repo đã có `.sln`, `.slnx` hoặc `.csproj`.
+- CI (`.github/workflows/dotnet-ci.yml`) chạy song song sáu bước cho mỗi PR: `repository-rules` (PDM, một migration, secret, tiêu đề PR theo Conventional Commits), `code-format`, `vulnerable-packages`, `unit-tests`, `integration-tests`, `docker-smoke`. Check bắt buộc `build-test` chỉ xanh khi cả sáu bước thành công, nên thêm bước mới thì phải thêm vào `needs` của nó.
+- Trước khi push, chạy `dotnet format` và `bash .github/scripts/check-repository.sh`.
 - Thư mục `setup/` là công cụ cục bộ của trưởng nhóm, nằm trong `.gitignore`; không commit.
 
 ```bash
