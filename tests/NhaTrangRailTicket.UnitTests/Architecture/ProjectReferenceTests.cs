@@ -4,8 +4,6 @@ namespace NhaTrangRailTicket.UnitTests.Architecture;
 
 public class ProjectReferenceTests
 {
-    private const string SolutionName = "NhaTrangRailTicket";
-
     [Theory]
     [InlineData("Domain")]
     [InlineData("Application", "Domain")]
@@ -38,19 +36,8 @@ public class ProjectReferenceTests
     {
         var projectName = ToProjectName(layer);
 
-        return XDocument.Load(Path.Combine(FindSolutionDirectory(), "src", projectName, $"{projectName}.csproj"));
+        return XDocument.Load(Path.Combine(SolutionFiles.Root, "src", projectName, $"{projectName}.csproj"));
     }
 
-    private static string ToProjectName(string layer) => $"{SolutionName}.{layer}";
-
-    private static string FindSolutionDirectory()
-    {
-        var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, $"{SolutionName}.sln")))
-        {
-            directory = directory.Parent;
-        }
-
-        return directory?.FullName ?? throw new DirectoryNotFoundException($"{SolutionName}.sln");
-    }
+    private static string ToProjectName(string layer) => $"{SolutionFiles.SolutionName}.{layer}";
 }
