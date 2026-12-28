@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using NhaTrangRailTicket.Application.Abstractions;
 using NhaTrangRailTicket.Infrastructure.BackgroundJobs;
 using NhaTrangRailTicket.Infrastructure.Integrations;
+using NhaTrangRailTicket.Infrastructure.Pdf;
 using NhaTrangRailTicket.Infrastructure.Persistence;
 using NhaTrangRailTicket.Infrastructure.Persistence.Seed;
 using NhaTrangRailTicket.Infrastructure.Security;
@@ -21,6 +22,7 @@ public static class DependencyInjection
         services.AddSingleton<IActiveSeatConflictDetector, ActiveSeatConflictDetector>();
         services.AddSingleton<IPaymentGateway, MockPaymentGateway>();
         services.AddSingleton<IInvoiceService, MockInvoiceService>();
+        services.AddSingleton<ITicketPdfGenerator, QuestPdfTicketGenerator>();
         services.AddHostedService<SeatHoldExpiryService>();
 
         return services;
