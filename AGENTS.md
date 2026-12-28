@@ -40,11 +40,13 @@ Tài liệu đồng bộ với `CLAUDE.md`, `PRD.md` và `ARCHITECTURE.md` dành
    ```
 3. Kiểm tra trước khi push:
    ```bash
+   dotnet format
    dotnet build -c Release
    dotnet test -c Release
+   bash .github/scripts/check-repository.sh
    git diff --stat
    ```
-4. Push nhánh lên repo chung, mở **Pull Request** vào `main` kèm:
+4. Push nhánh lên repo chung, mở **Pull Request** vào `main`, tiêu đề theo Conventional Commits (ví dụ `feat: giữ chỗ 10 phút`, sai thì CI báo lỗi), kèm:
    - `Closes #<so-issue>`
    - Danh sách file thay đổi + ảnh chụp màn hình (nếu có UI).
    - Xác nhận **không có comment trong code**, không lộ secrets, `dotnet build` và `dotnet test` đã pass.
