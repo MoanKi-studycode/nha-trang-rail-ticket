@@ -10,6 +10,7 @@ namespace NhaTrangRailTicket.Infrastructure.Pdf;
 
 internal sealed class QuestPdfTicketGenerator : ITicketPdfGenerator
 {
+    private const string BundledFont = "Lato";
     private const float QrCodeSize = 130;
     private static readonly NumberFormatInfo VietnameseNumbers = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
@@ -28,7 +29,7 @@ internal sealed class QuestPdfTicketGenerator : ITicketPdfGenerator
     {
         page.Size(PageSizes.A5.Landscape());
         page.Margin(24);
-        page.DefaultTextStyle(style => style.FontFamily(Fonts.Lato).FontSize(11));
+        page.DefaultTextStyle(style => style.FontFamily(BundledFont).FontSize(11));
         page.Header().Element(container => ComposeHeader(container, boardingPass));
         page.Content().PaddingVertical(12).Row(row =>
         {

@@ -7,9 +7,16 @@ namespace NhaTrangRailTicket.IntegrationTests.Support;
 public sealed class SignedInEmployee(VaiTro? role) : ICurrentEmployeeAccessor
 {
     public const string DemoSellerId = "NV-BANVE";
+    public const string DemoSupervisorId = "NV-TRUCBAN";
 
     public string EmployeeId { get; set; } = DemoSellerId;
 
+    public VaiTro? Role { get; set; } = role;
+
     public Task<AuthenticatedEmployee?> GetAsync() =>
-        Task.FromResult(role is null ? null : new AuthenticatedEmployee(EmployeeId, "Nhân viên mẫu", role.Value));
+        Task.FromResult(Role is null ? null : new AuthenticatedEmployee(EmployeeId, "Nhân viên mẫu", Role.Value));
+
+    public void SignInAsSeller() => (EmployeeId, Role) = (DemoSellerId, VaiTro.NhanVienBanVe);
+
+    public void SignInAsSupervisor() => (EmployeeId, Role) = (DemoSupervisorId, VaiTro.TrucBan);
 }
