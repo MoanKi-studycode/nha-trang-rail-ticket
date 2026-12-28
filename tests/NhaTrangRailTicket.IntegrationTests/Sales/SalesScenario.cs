@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NhaTrangRailTicket.Application.DTOs;
 using NhaTrangRailTicket.Application.Services;
@@ -60,6 +61,16 @@ internal static class SalesScenario
             TrangThaiChotCa = TrangThaiChotCa.DangMo
         });
         await context.SaveChangesAsync();
+    }
+
+    public static async Task ScheduleDepartureAsync(this SeatTestContext seats, DateTime vietnamTime, string tripId = "SE2")
+    {
+        await using var context = seats.CreateDbContext();
+        await context.ChuyenTau
+            .Where(trip => trip.MaChuyenTau == tripId)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(trip => trip.NgayKhoiHanh, DateOnly.FromDateTime(vietnamTime))
+                .SetProperty(trip => trip.GioXuatPhat, TimeOnly.FromDateTime(vietnamTime)));
     }
 
     public static async Task<BusinessError> CatchBusinessErrorAsync(Func<Task> action) =>

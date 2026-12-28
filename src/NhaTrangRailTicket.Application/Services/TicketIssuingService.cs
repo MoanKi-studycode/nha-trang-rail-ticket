@@ -50,6 +50,7 @@ public class TicketIssuingService(
                 bookingId,
                 now))
             .ToList();
+        await context.EnsureTicketsCanBeSoldAsync(tickets, now, cancellationToken);
         context.VeTau.AddRange(tickets);
 
         await SaveTicketsAsync(context, cancellationToken);

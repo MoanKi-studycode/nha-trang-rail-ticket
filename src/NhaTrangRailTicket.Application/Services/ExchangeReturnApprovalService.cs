@@ -89,7 +89,7 @@ public class ExchangeReturnApprovalService(
         DateTime now,
         CancellationToken cancellationToken)
     {
-        var newTicket = pending.RequireHeldNewTicket(now);
+        var newTicket = await pending.RequireSellableNewTicketAsync(context, now, cancellationToken);
         var confirmation = await FindPaymentConfirmationAsync(context, pending.Record.MaBienBan, cancellationToken);
         if (confirmation?.MaVeMoi != newTicket.MaVe)
         {

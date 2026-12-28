@@ -107,6 +107,10 @@
 - Không lập được biên bản đổi/trả từ đúng giờ khởi hành của chuyến ghi trên vé cũ (`NgayKhoiHanh` + `GioXuatPhat`, giờ Việt Nam).
 - Hạn tính theo lúc lập biên bản (`ThoiGianYeuCau`): biên bản lập trước giờ chạy vẫn được duyệt sau đó.
 
+**BR-APP-07: Hạn bán vé**
+- Từ đúng giờ khởi hành của chuyến (giờ Việt Nam), không giữ chỗ, lập vé, tạo mã QR hay thu tiền cho chuyến đó, kể cả khi chỗ đã được giữ trước giờ chạy.
+- Áp dụng cho cả vé mới khi đổi vé: vé mới thuộc chuyến đã chạy thì không duyệt được, NV phải thay `MaVeMoi` bằng vé của chuyến khác hoặc Trực ban từ chối biên bản.
+
 ## 5. Yêu cầu phi chức năng (NFR)
 
 - **Triển khai:** Chạy toàn bộ (`app` + `sqlserver`) bằng **1 lệnh** `docker compose up --build`.
