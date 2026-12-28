@@ -13,6 +13,8 @@ public static class AuthEndpoints
     public const string LogoutPath = "/auth/logout";
     public const string ReturnUrlParameter = "returnUrl";
     public const string ErrorParameter = "error";
+    public const string ExpiredFormError = "ExpiredForm";
+    public const string ExpiredFormUrl = $"{LoginPagePath}?{ErrorParameter}={ExpiredFormError}";
     private const string HomePath = "/";
 
     public static void MapAuthEndpoints(this IEndpointRouteBuilder endpoints)

@@ -1,0 +1,26 @@
+@page "/status/{Code:int}"
+
+<PageTitle>@Title</PageTitle>
+
+<h1>@Title</h1>
+<p>@Guidance</p>
+<p><a href="/">Về trang chính</a></p>
+
+@code {
+    [Parameter]
+    public int Code { get; set; }
+
+    private string Title => Code switch
+    {
+        StatusCodes.Status403Forbidden => "Bạn không có quyền mở trang này",
+        StatusCodes.Status404NotFound => "Không tìm thấy trang",
+        _ => "Không xử lý được yêu cầu"
+    };
+
+    private string Guidance => Code switch
+    {
+        StatusCodes.Status403Forbidden => "Trang này dành cho vai trò khác. Hãy chọn chức năng trên menu.",
+        StatusCodes.Status404NotFound => "Địa chỉ không đúng hoặc chức năng chưa được đưa vào sử dụng.",
+        _ => "Hãy quay lại trang trước, tải lại rồi thử lần nữa."
+    };
+}

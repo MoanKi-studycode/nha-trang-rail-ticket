@@ -1,5 +1,28 @@
 @page "/"
+@attribute [Authorize]
+@inject AuthenticationStateProvider AuthenticationState
 
 <PageTitle>Bán vé xe lửa Ga Nha Trang</PageTitle>
 
-<h1>Hệ thống Quản lý bán vé xe lửa Ga Nha Trang</h1>
+@if (_employee is not null)
+{
+    <h1>Xin chào, @_employee.HoTenNV</h1>
+    <ul class="task-list">
+        @foreach (var item in RoleMenu.For(_employee.VaiTro))
+        {
+            <li>
+                <a href="@item.Path">
+                    <strong>@item.Label</strong>
+                    <span>@item.Description</span>
+                </a>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private AuthenticatedEmployee? _employee;
+
+    protected override async Task OnInitializedAsync() =>
+        _employee = EmployeePrincipal.Read((await AuthenticationState.GetAuthenticationStateAsync()).User);
+}
