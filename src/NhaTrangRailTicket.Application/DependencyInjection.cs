@@ -15,6 +15,7 @@ public static class DependencyInjection
         services.AddSingleton<SeatStateNotifier>();
         services.AddSingleton<IValidator<PassengerInput>, PassengerInputValidator>();
         services.AddScoped<AuthService>();
+        services.AddScoped<TrainScheduleService>();
         services.AddScoped<SeatReservationService>();
         services.AddScoped<ExpiredSeatReleaseService>();
         services.AddScoped<PassengerService>();
