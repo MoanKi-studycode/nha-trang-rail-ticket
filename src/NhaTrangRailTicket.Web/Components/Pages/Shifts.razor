@@ -3,6 +3,7 @@
 @rendermode InteractiveServer
 @inherits ServerActionComponent
 @inject ShiftService ShiftService
+@inject ShiftTicketService ShiftTickets
 @inject ICurrentEmployeeAccessor CurrentEmployee
 @inject NavigationManager Navigation
 
@@ -72,6 +73,10 @@
 @if (Report is not null)
 {
     <ShiftReportPanel @key="Report.MaCaTruc" Report="Report" CanSettle="!IsSeller" OnChanged="ReloadAsync" />
+    @if (SoldTickets is not null)
+    {
+        <ShiftTicketList Tickets="SoldTickets" />
+    }
 }
 
 @code {
@@ -85,6 +90,9 @@
 
     [PersistentState]
     public ShiftReport? Report { get; set; }
+
+    [PersistentState]
+    public IReadOnlyList<ShiftTicket>? SoldTickets { get; set; }
 
     [PersistentState]
     public bool IsSeller { get; set; }
@@ -115,6 +123,7 @@
         var shifts = await ShiftService.GetRecentAsync();
         _shownShiftId ??= shifts.FirstOrDefault(IsOpen)?.MaCaTruc;
         Report = _shownShiftId is null ? null : await ShiftService.GetReportAsync(_shownShiftId);
+        SoldTickets = IsSeller && Report is not null ? await ShiftTickets.GetMineAsync(Report.MaCaTruc) : null;
         RecentShifts = shifts;
     }
 

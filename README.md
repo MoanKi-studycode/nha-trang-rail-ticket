@@ -72,7 +72,6 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 
 - Chưa có màn hình ghi nhận phôi vé hỏng, nên số vé hỏng của ca luôn là 0.
 - Chưa có màn hình xem nhật ký hệ thống. Biên bản bị từ chối chỉ còn trong bảng `NHATKY_HETHONG`.
-- Trang ca trực liệt kê giao dịch, chưa liệt kê từng vé đã bán trong ca.
 - Không bỏ giữ chỗ trước hạn được, chỗ tự trống lại sau 10 phút.
 - Chỉ chạy một container `web`, vì đồng bộ sơ đồ chỗ nằm trong bộ nhớ của ứng dụng.
 
