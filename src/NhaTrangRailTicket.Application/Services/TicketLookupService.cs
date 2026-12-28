@@ -10,7 +10,7 @@ public class TicketLookupService(IAppDbContextFactory contextFactory, ICurrentEm
 {
     public async Task<IReadOnlyList<TicketLookupResult>> FindAsync(string code, CancellationToken cancellationToken = default)
     {
-        await currentEmployee.RequireRoleAsync(VaiTro.NhanVienBanVe);
+        await currentEmployee.RequireRoleAsync(VaiTro.NhanVienBanVe, VaiTro.TrucBan);
         var trimmedCode = code.Trim();
         if (trimmedCode.Length == 0)
         {

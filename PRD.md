@@ -114,6 +114,12 @@
 - Từ đúng giờ khởi hành của chuyến (giờ Việt Nam), không giữ chỗ, lập vé, tạo mã QR hay thu tiền cho chuyến đó, kể cả khi chỗ đã được giữ trước giờ chạy.
 - Áp dụng cho cả vé mới khi đổi vé: vé mới thuộc chuyến đã chạy thì không duyệt được, NV phải thay `MaVeMoi` bằng vé của chuyến khác hoặc Trực ban từ chối biên bản.
 
+**BR-APP-08: Phôi vé hỏng**
+- Trực ban ghi nhận phôi hỏng cho vé `Đã in`, kèm lý do. Trong một transaction: vé cũ chuyển `Phôi hỏng`, hệ thống lập vé mới `Đã in` cùng khách, chỗ, ưu đãi, giá, mã đặt chỗ, mã hóa đơn và cùng `GIAODICH_TT`. Vé mới có `MaVe` và mã QR riêng nên mã QR cũ không còn giá trị.
+- Không thu thêm, không hoàn tiền, chỗ vẫn `Đã bán`. `SoLuongVeHong` của ca đã thu tiền tăng 1.
+- Chỉ làm được khi ca đó chưa chốt và vé không có biên bản đổi/trả.
+- Lưu ở `NHATKY_HETHONG`: vé cũ, vé mới, lý do và Trực ban thực hiện. Nhân viên bán vé in vé mới từ danh sách vé đã bán trong ca.
+
 ## 5. Yêu cầu phi chức năng (NFR)
 
 - **Triển khai:** Chạy toàn bộ (`app` + `sqlserver`) bằng **1 lệnh** `docker compose up --build`.

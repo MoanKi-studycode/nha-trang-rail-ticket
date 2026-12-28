@@ -1,0 +1,60 @@
+@inherits ServerActionComponent
+@inject TicketLookupService Lookup
+
+<form class="lookup" @onsubmit="FindAsync">
+    <label>
+        Mã vé, mã đặt chỗ hoặc mã tra cứu hóa đơn
+        <input @bind="_code" maxlength="50" autocomplete="off" />
+    </label>
+    <button type="submit" class="button-primary" disabled="@IsBusy">Tìm vé</button>
+</form>
+
+<ErrorNotice Message="@ErrorMessage" />
+@if (_results is { Count: 0 })
+{
+    <p class="notice">Không có vé nào mang mã này. Hãy kiểm tra lại mã trên thẻ lên tàu.</p>
+}
+@foreach (var result in _results ?? [])
+{
+    <article @key="result.Ticket.MaVe">
+        <div class="found">
+            <TicketLine Ticket="result.Ticket" />
+            @Action(result)
+        </div>
+        @Detail(result)
+    </article>
+}
+
+@code {
+    private string _code = string.Empty;
+    private IReadOnlyList<TicketLookupResult>? _results;
+
+    [Parameter, EditorRequired]
+    public RenderFragment<TicketLookupResult> Action { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public RenderFragment<TicketLookupResult> Detail { get; set; } = null!;
+
+    [Parameter]
+    public EventCallback OnSearching { get; set; }
+
+    public void Clear()
+    {
+        _results = null;
+        _code = string.Empty;
+        StateHasChanged();
+    }
+
+    private Task FindAsync() => RunAsync(async () =>
+    {
+        _results = null;
+        await OnSearching.InvokeAsync();
+        if (string.IsNullOrWhiteSpace(_code))
+        {
+            ErrorMessage = "Hãy nhập mã in trên thẻ lên tàu.";
+            return;
+        }
+
+        _results = await Lookup.FindAsync(_code);
+    });
+}

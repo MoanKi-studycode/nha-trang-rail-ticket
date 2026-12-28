@@ -122,7 +122,7 @@ public class TicketIssuingService(
             HanhKhach = passenger,
             MaNhanVien = employeeId,
             MaDatCho = bookingId,
-            ChuoiQRCode = $"NTRT|{ticketId}|{tripId}|{seat.MaCho}",
+            ChuoiQRCode = TicketQrCode.Create(ticketId, tripId, seat.MaCho),
             GiaVeGoc = price.GiaVeGoc,
             TienGiamGia = price.TienGiamGia,
             ThanhTien = price.ThanhTien,

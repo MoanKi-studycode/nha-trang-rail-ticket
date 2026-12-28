@@ -10,7 +10,9 @@ internal static class AuditLog
     public const string ExchangePaymentConfirmed = "Xác nhận thu tiền đổi vé";
     public const string ExchangeReturnApproved = "Duyệt biên bản";
     public const string ExchangeReturnRejected = "Từ chối biên bản";
+    public const string DamagedTicketReplaced = "Ghi nhận phôi hỏng";
     public const string ExchangeReturnTable = "BIENBAN_DOITRA";
+    public const string TicketTable = "VETAU";
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -24,12 +26,13 @@ internal static class AuditLog
         string employeeId,
         DateTime now,
         object? oldData = null,
-        object? newData = null) => new()
+        object? newData = null,
+        string tableName = ExchangeReturnTable) => new()
         {
             MaNhanVien = employeeId,
             ThoiGian = now,
             HanhDong = action,
-            TenBang = ExchangeReturnTable,
+            TenBang = tableName,
             KhoaBanGhi = recordId,
             DuLieuCu = Serialize(oldData),
             DuLieuMoi = Serialize(newData)
