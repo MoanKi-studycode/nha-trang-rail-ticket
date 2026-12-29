@@ -1,0 +1,27 @@
+name: Câu hỏi
+description: Yêu cầu chưa rõ, tài liệu mâu thuẫn hoặc cần nhóm quyết định
+labels: [question]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Câu hỏi
+      description: Mỗi issue một câu hỏi
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Đã tìm hiểu những gì
+      description: Mục nào trong PRD, ARCHITECTURE hoặc code khiến bạn chưa rõ
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Các cách làm bạn đang nghĩ tới
+  - type: input
+    id: blocks
+    attributes:
+      label: Issue đang bị vướng
+      placeholder: "#11"

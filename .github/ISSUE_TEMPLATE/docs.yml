@@ -1,0 +1,23 @@
+name: Tài liệu
+description: Tài liệu sai, thiếu hoặc khó hiểu
+labels: [docs]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Vị trí
+      description: Tên file và mục, hoặc link tới đoạn đó
+      placeholder: README.md, mục Chạy thử, bước 2
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Chỗ sai, thiếu hoặc khó hiểu
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Nội dung đề xuất
+      description: Bỏ trống nếu chưa biết nên viết thế nào
