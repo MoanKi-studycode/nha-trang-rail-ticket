@@ -1,0 +1,60 @@
+name: Đề xuất chức năng
+description: Thêm chức năng mới hoặc cải thiện chức năng đang có
+labels: [feat]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Xem [PRD.md](https://github.com/MoanKi-studycode/nha-trang-rail-ticket/blob/main/PRD.md) trước để biết chức năng đã có chưa.
+        PDM đã nộp giảng viên và đã khóa, nên không nhận đề xuất thêm hoặc sửa bảng, cột.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Vấn đề cần giải quyết
+      description: Ai đang gặp khó ở bước nào, vì sao cách làm hiện tại chưa đủ
+      placeholder: Khách đổi ý ngay tại quầy nhưng nhân viên bán vé phải chờ hết 10 phút thì chỗ mới trống lại
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Phạm vi đề xuất
+      description: Người dùng sẽ làm gì, ở trang nào. Ghi cả phần không làm nếu dễ nhầm
+    validations:
+      required: true
+  - type: checkboxes
+    id: roles
+    attributes:
+      label: Vai trò sử dụng
+      options:
+        - label: Nhân viên bán vé
+        - label: Trực ban
+        - label: Kế toán
+  - type: textarea
+    id: done
+    attributes:
+      label: Tiêu chí hoàn thành
+      description: Những điều kiểm tra được để biết là đã xong
+      placeholder: |
+        - Bấm Bỏ giữ chỗ thì chỗ trống lại ngay ở mọi quầy
+        - Vai trò khác không làm được
+    validations:
+      required: true
+  - type: input
+    id: rules
+    attributes:
+      label: Yêu cầu liên quan trong PRD
+      placeholder: FR-03, BR-ASIS-02
+  - type: input
+    id: depends
+    attributes:
+      label: Phụ thuộc
+      description: Issue phải xong trước
+      placeholder: "#11, #12"
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Xác nhận
+      options:
+        - label: Đề xuất này không cần đổi PDM
+          required: true

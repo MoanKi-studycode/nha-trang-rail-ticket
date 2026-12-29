@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Lỗ hổng bảo mật
+    url: https://github.com/MoanKi-studycode/nha-trang-rail-ticket/security/advisories/new
+    about: Báo riêng cho nhóm tại đây, không mở issue công khai
+  - name: Hướng dẫn tạo issue
+    url: https://github.com/MoanKi-studycode/nha-trang-rail-ticket/blob/main/CONTRIBUTING.md
+    about: Cách chọn mẫu và ví dụ điền sẵn

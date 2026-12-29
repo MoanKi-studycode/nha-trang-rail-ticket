@@ -1,21 +1,24 @@
-name: Công việc
-description: Tính năng hoặc việc kỹ thuật mới
-labels: [feat]
+name: Công việc kỹ thuật
+description: Việc không đổi chức năng, như test, CI, Docker, dọn code
+labels: [chore]
 body:
   - type: textarea
     id: scope
     attributes:
       label: Phạm vi
+      description: Làm gì, ở thư mục hoặc file nào
     validations:
       required: true
   - type: textarea
     id: done
     attributes:
       label: Tiêu chí hoàn thành
+      description: Những điều kiểm tra được để biết là đã xong
     validations:
       required: true
   - type: input
     id: depends
     attributes:
       label: Phụ thuộc
+      description: Issue phải xong trước
       placeholder: "#11, #12"

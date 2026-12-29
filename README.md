@@ -102,6 +102,7 @@ Mật khẩu này ai cũng xem được, nên chỉ chạy bản demo trên máy
 |---|---|
 | [PRD.md](PRD.md) | Yêu cầu và quy tắc nghiệp vụ |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Kiến trúc và công nghệ |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Cách tạo issue báo lỗi, đề xuất chức năng, có ví dụ điền sẵn |
 | [ISSUES.md](ISSUES.md) | Kế hoạch issue theo từng phase |
 | [docs/database](docs/database) | PDM đã nộp giảng viên, không thay đổi |
 | [SECURITY.md](SECURITY.md) | Quy tắc bảo mật và cách báo lỗ hổng |
@@ -126,6 +127,8 @@ dotnet test --no-build -c Release
 ```
 
 ### Quy trình đóng góp
+
+Chưa có issue cho việc muốn làm thì tạo theo [CONTRIBUTING.md](CONTRIBUTING.md).
 
 1. Nhận một issue trên [Project Board](https://github.com/users/MoanKi-studycode/projects/1) và kéo sang `In Progress`.
 2. Tạo nhánh từ `main` mới nhất, tên theo số issue:
